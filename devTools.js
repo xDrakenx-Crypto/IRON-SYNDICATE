@@ -11,6 +11,13 @@
     const state = gs.state;
     const toggle = document.getElementById('dev-toggle');
     const panel = document.getElementById('dev-panel');
+    const devTools = document.getElementById('dev-tools');
+
+    if (devTools) devTools.remove();
+    if (toggle) toggle.remove();
+    if (panel) panel.remove();
+    if (devTools || toggle || panel) return;
+    if (!toggle || !panel) return;
 
     function toast(message) {
       const toast = document.getElementById('toast');

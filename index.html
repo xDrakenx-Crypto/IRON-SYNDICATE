@@ -153,18 +153,26 @@
       z-index: 5;
       margin: 2px auto 0;
       width: fit-content;
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: rgba(10, 12, 16, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      font-size: 0.58rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(8, 11, 16, 0.94);
+      border: 1px solid rgba(203, 213, 225, 0.32);
+      font-size: 0.64rem;
       font-weight: 800;
       letter-spacing: 0.8px;
       text-transform: uppercase;
       color: #f8fafc;
       white-space: nowrap;
       text-shadow: 0 1px 4px #000;
+      backdrop-filter: blur(4px);
     }
+
+    #convoy .entity-label {
+      border-color: rgba(251, 191, 36, 0.9);
+      box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.35);
+    }
+
+    #squad .entity-label { border-color: rgba(251, 146, 60, 0.95); }
 
     .grid-preview {
       position: absolute;
@@ -235,8 +243,10 @@
     }
 
     .convoy-badge {
-      position: relative;
-      margin: 0 auto 4px;
+      position: absolute;
+      left: 50%;
+      top: -18px;
+      transform: translateX(-50%);
       width: fit-content;
       z-index: 6;
       background: #f59e0b;
@@ -246,6 +256,7 @@
       padding: 2px 8px;
       border-radius: 4px;
       letter-spacing: 0.6px;
+      white-space: nowrap;
       animation: pulse 1.2s infinite;
     }
 
@@ -262,6 +273,19 @@
       display: flex;
       gap: 10px;
       z-index: 100;
+    }
+
+    #hud-bottom .action-btn {
+      background: rgba(30, 41, 59, 0.94);
+      border-color: rgba(148, 163, 184, 0.28);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
+    }
+
+    #hud-bottom .action-btn.primary {
+      background: linear-gradient(135deg, #eab308 0%, #c2410c 100%);
+      border-color: #facc15;
+      color: #fff;
+      box-shadow: 0 8px 26px rgba(234, 179, 8, 0.24), 0 8px 24px rgba(0, 0, 0, 0.58);
     }
 
     .zoom-controls {
@@ -458,37 +482,6 @@
     #report-drawer.open { display: block; }
     #report-drawer h3 { color:#fbbf24; margin:0 0 6px; }
     #report-drawer pre { white-space:pre-wrap; color:#cbd5e1; font-size:.72rem; }
-
-    #dev-tools {
-      position: fixed;
-      right: 12px;
-      top: 62px;
-      z-index: 210;
-    }
-
-    #dev-toggle {
-      padding: 7px 9px;
-      background: rgba(127, 29, 29, 0.94);
-      border-color: #f87171;
-    }
-
-    #dev-panel {
-      position: absolute;
-      right: 0;
-      top: 38px;
-      width: 240px;
-      max-height: calc(100vh - 110px);
-      overflow: auto;
-      display: none;
-      background: rgba(8, 12, 18, 0.98);
-      border: 1px solid #f87171;
-      border-radius: 10px;
-      padding: 10px;
-    }
-
-    #dev-panel.open { display: grid; gap: 7px; }
-    #dev-panel h3 { margin: 0 0 2px; color: #f87171; font-size: .85rem; }
-    #dev-panel .action-btn { width: 100%; padding: 7px 8px; }
 
     #alliance-panel {
       position: fixed;
@@ -719,23 +712,10 @@
     <button class="action-btn primary" id="offline-close">Collect</button>
   </div>
 
-  <div id="dev-tools">
-    <button class="action-btn" id="dev-toggle" type="button">DEV</button>
-    <div id="dev-panel" aria-label="Developer tools">
-      <h3>Developer Tools</h3>
-      <button class="action-btn" data-dev="grant">+100k Resources / 10k Gems</button>
-      <button class="action-btn" data-dev="timers">Complete Active Timers</button>
-      <button class="action-btn" data-dev="stamina">Refill Stamina</button>
-      <button class="action-btn" data-dev="bunkers">Unlock/Toggle Casino Bunkers</button>
-      <button class="action-btn" data-dev="reset">Reset Save</button>
-    </div>
-  </div>
-
   <script src="state.js"></script>
   <script src="worldSystems.js"></script>
   <script src="baseSystems.js"></script>
   <script src="shopAndEvents.js"></script>
-  <script src="devTools.js"></script>
   <script src="combatAndRallies.js"></script>
   <script src="retentionAndLiveOps.js"></script>
   <script>
@@ -863,7 +843,7 @@
       const height = window.innerHeight;
       const dpr = Math.max(1, window.devicePixelRatio || 1);
       gridContext.setTransform(dpr, 0, 0, dpr, 0, 0);
-      gridContext.fillStyle = '#111920';
+      gridContext.fillStyle = '#151a20';
       gridContext.fillRect(0, 0, width, height);
 
       function tileRange(screenX, screenY) {
@@ -894,7 +874,7 @@
           const cy = mapY + (gridOrigin.y + (col + row) * tileHalf.y) * zoom;
           const halfWidth = tileHalf.x * zoom;
           const halfHeight = tileHalf.y * zoom;
-          const shade = (col + row) % 2 === 0 ? '#192327' : '#162127';
+          const shade = (col + row) % 2 === 0 ? '#20252b' : '#1c2228';
           gridContext.beginPath();
           gridContext.moveTo(cx, cy - halfHeight);
           gridContext.lineTo(cx + halfWidth, cy);
@@ -903,11 +883,37 @@
           gridContext.closePath();
           gridContext.fillStyle = shade;
           gridContext.fill();
-          gridContext.strokeStyle = 'rgba(69,87,96,0.72)';
+          gridContext.strokeStyle = 'rgba(69,87,96,0.08)';
           gridContext.lineWidth = 1;
           gridContext.stroke();
         }
       }
+
+      const worldPoint = (col, row) => ({
+        x: mapX + (gridOrigin.x + (col - row) * tileHalf.x) * zoom,
+        y: mapY + (gridOrigin.y + (col + row) * tileHalf.y) * zoom
+      });
+      const routes = [
+        [{ col: -2, row: 1 }, { col: -1, row: 1 }, { col: 0, row: 1 }, { col: 1, row: 1 }, { col: 2, row: 1 }, { col: 3.5, row: 1 }],
+        [{ col: 0, row: 1 }, { col: 0, row: 2 }, { col: 0, row: 3 }, { col: 0.5, row: 5 }],
+        [{ col: 1, row: 1 }, { col: 3, row: -1 }, { col: 5.5, row: -2.5 }]
+      ];
+      routes.forEach((route) => {
+        gridContext.beginPath();
+        route.forEach((point, index) => {
+          const screen = worldPoint(point.col, point.row);
+          if (index === 0) gridContext.moveTo(screen.x, screen.y);
+          else gridContext.lineTo(screen.x, screen.y);
+        });
+        gridContext.strokeStyle = 'rgba(87,98,108,0.16)';
+        gridContext.lineWidth = Math.max(7, 12 * zoom);
+        gridContext.lineCap = 'round';
+        gridContext.lineJoin = 'round';
+        gridContext.stroke();
+        gridContext.strokeStyle = 'rgba(155,164,173,0.07)';
+        gridContext.lineWidth = Math.max(2, 3 * zoom);
+        gridContext.stroke();
+      });
     }
 
     function updateMapTransform() {

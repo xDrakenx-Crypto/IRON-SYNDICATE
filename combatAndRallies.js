@@ -120,10 +120,13 @@
       const profile = targetProfile(targetId);
       if (!gs.spendResource('stamina', profile.stamina)) return false;
       const endsAt = Date.now() + profile.duration;
-      const march = { id: `march-${Date.now()}-${Math.random().toString(16).slice(2)}`, targetId, rally: !!rally, endsAt, status: 'marching', profile };
+      const march = { id: `march-${Date.now()}-${Math.random().toString(16).slice(2)}`, targetId, rally: !!rally, startedAt: Date.now(), duration: profile.duration, endsAt, status: 'marching', profile };
       combatState.rallies.push(march);
+      const worldDrawer = document.getElementById('world-drawer');
+      if (worldDrawer) worldDrawer.classList.remove('open');
       gs.saveState();
       renderAlliance();
+      updateActiveMarchUI();
       pushReport(`${rally ? 'Squad Rally' : 'Solo March'}: ${profile.name}`, `March launched.\nArrives in ${formatDuration(profile.duration)}.\nStamina cost: ${profile.stamina}.`);
       return true;
     }
@@ -132,6 +135,10 @@
       const units = rallyUnits();
       const result = resolveCombat(units.attackers, units.defenders, { defenderBuff: march.profile.defender / 10000 });
       if (result.victim) result.victim = null;
+      const heroXp = 25;
+      (state.heroes || []).filter((hero) => hero.unlocked).forEach((hero) => {
+        hero.xp = Number(hero.xp || 0) + heroXp;
+      });
       if (result.victory) {
         Object.keys(march.profile.loot).forEach((key) => {
           if (key === 'parts') state.activeRig.parts += march.profile.loot[key];
@@ -146,11 +153,32 @@
         attackerPower: result.attackerScore,
         defenderPower: result.defenderScore,
         confidence: result.confidence,
-        loot: result.victory ? march.profile.loot : {}
+        loot: result.victory ? march.profile.loot : {},
+        heroXp
       };
       combatState.reports.push({ title: `${report.outcome}: ${march.profile.name}`, report, createdAt: Date.now() });
       gs.saveState();
       showReport(`${report.outcome}: ${march.profile.name}`, report);
+      showArrivalPopup(march, result.victory);
+      const toast = document.getElementById('toast');
+      if (toast) {
+        toast.textContent = `${march.profile.name}: ${report.outcome} · Loot & XP awarded`;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2600);
+      }
+    }
+
+    function showArrivalPopup(march, victory) {
+      const entity = document.getElementById(march.targetId);
+      if (!entity) return;
+      const existing = entity.querySelector('.combat-arrival-popup');
+      if (existing) existing.remove();
+      const popup = document.createElement('div');
+      popup.className = 'combat-arrival-popup';
+      const cash = victory ? Number(march.profile.loot.cash || 0) : 0;
+      popup.textContent = `+${cash ? '$' + cash.toLocaleString() : '$0'} · +25 XP`;
+      entity.appendChild(popup);
+      setTimeout(() => popup.remove(), 3000);
     }
 
     function rallyUnits() {
@@ -169,6 +197,172 @@
       combatState.rallies.filter((march) => march.status === 'marching' && march.endsAt <= now).forEach(resolveMarch);
       combatState.rallies = combatState.rallies.filter((march) => march.status === 'marching');
       renderAlliance();
+      updateActiveMarchUI();
+    }
+
+    function ensureMarchOverlay() {
+      const worldMap = document.getElementById('world-map');
+      if (!worldMap) return null;
+      let canvas = document.getElementById('march-overlay');
+      if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.id = 'march-overlay';
+        canvas.width = 2560;
+        canvas.height = 1440;
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.style.cssText = 'position:absolute;inset:0;width:2560px;height:1440px;z-index:120;pointer-events:none;';
+        worldMap.appendChild(canvas);
+
+        const marchStyle = document.createElement('style');
+        marchStyle.textContent = `
+          .combat-arrival-popup { position:absolute; left:50%; top:-78px; transform:translateX(-50%); z-index:140; padding:5px 9px; border-radius:999px; background:rgba(20,83,45,.96); border:1px solid #86efac; color:#dcfce7; font-size:.72rem; font-weight:900; white-space:nowrap; box-shadow:0 8px 18px rgba(0,0,0,.65); animation:combat-arrival-rise 3s ease forwards; pointer-events:none; }
+          @keyframes combat-arrival-rise { 0% { opacity:0; transform:translate(-50%,10px) scale(.92); } 12%,75% { opacity:1; transform:translate(-50%,0) scale(1); } 100% { opacity:0; transform:translate(-50%,-18px) scale(.96); } }
+        `;
+        document.head.appendChild(marchStyle);
+      }
+      return canvas;
+    }
+
+    function animateMarchOverlay() {
+      const canvas = ensureMarchOverlay();
+      if (!canvas) return;
+      const context = canvas.getContext('2d');
+      const now = Date.now();
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      const base = document.getElementById('base');
+      const active = combatState.rallies.filter((march) => march.status === 'marching');
+
+      active.forEach((march) => {
+        const target = document.getElementById(march.targetId);
+        if (!base || !target) return;
+        const start = { x: base.offsetLeft, y: base.offsetTop - base.offsetHeight * 0.55 };
+        const end = { x: target.offsetLeft, y: target.offsetTop - target.offsetHeight * 0.65 };
+        const duration = Number(march.duration || march.profile.duration || 1);
+        const elapsed = Math.max(0, Math.min(duration, now - Number(march.startedAt || now)));
+        const progress = duration ? elapsed / duration : 1;
+        const dashOffset = -(now / 35) % 24;
+
+        context.save();
+        context.beginPath();
+        context.moveTo(start.x, start.y);
+        context.lineTo(end.x, end.y);
+        context.setLineDash([10, 14]);
+        context.lineDashOffset = dashOffset;
+        context.strokeStyle = 'rgba(250,204,21,.78)';
+        context.lineWidth = 5;
+        context.shadowColor = 'rgba(250,204,21,.45)';
+        context.shadowBlur = 8;
+        context.stroke();
+
+        const marker = {
+          x: start.x + (end.x - start.x) * progress,
+          y: start.y + (end.y - start.y) * progress
+        };
+        context.setLineDash([]);
+        context.beginPath();
+        context.arc(marker.x, marker.y, 9, 0, Math.PI * 2);
+        context.fillStyle = march.rally ? '#ef4444' : '#f59e0b';
+        context.shadowColor = context.fillStyle;
+        context.shadowBlur = 12;
+        context.fill();
+        context.lineWidth = 3;
+        context.strokeStyle = '#fff7ed';
+        context.stroke();
+        context.restore();
+      });
+      requestAnimationFrame(animateMarchOverlay);
+    }
+
+    function formatCountdown(ms) {
+      const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function ensureActiveMarchUI() {
+      let panel = document.getElementById('active-marches');
+      if (!panel) {
+        const style = document.createElement('style');
+        style.textContent = `
+          #active-marches { position: fixed; top: 64px; left: 16px; z-index: 220; width: 235px; display: none; gap: 6px; padding: 8px; border-radius: 10px; background: rgba(8,12,18,.96); border: 1px solid rgba(148,163,184,.28); box-shadow: 0 10px 28px rgba(0,0,0,.55); backdrop-filter: blur(8px); }
+          #active-marches.open { display: grid; }
+          #active-marches h4 { margin: 0; color: #f8fafc; font-size: .68rem; letter-spacing: .9px; text-transform: uppercase; }
+          .active-march-row { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; align-items: center; padding: 6px; border-radius: 7px; background: rgba(30,41,59,.72); border: 1px solid rgba(148,163,184,.18); }
+          .active-march-name { color:#f8fafc; font-size:.67rem; font-weight:800; }
+          .active-march-time { color:#facc15; font:800 .72rem monospace; }
+          .active-march-progress { grid-column:1 / 3; height:4px; overflow:hidden; border-radius:99px; background:rgba(15,23,42,.9); }
+          .active-march-progress span { display:block; height:100%; width:100%; background:linear-gradient(90deg,#eab308,#ef4444); transition:width 1s linear; }
+          .active-march-speed { grid-column:1 / 3; border:1px solid rgba(250,204,21,.45)!important; background:rgba(71,85,105,.78)!important; color:#fef9c3!important; padding:3px 6px!important; font-size:.58rem!important; }
+          .combat-map-countdown { position:absolute; left:50%; top:-38px; transform:translateX(-50%); z-index:30; padding:2px 7px; border-radius:999px; background:rgba(8,11,16,.96); border:1px solid rgba(250,204,21,.72); color:#facc15; font:900 .68rem monospace; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,.65); pointer-events:none; }
+          #convoy .combat-map-countdown { top:-54px; }
+        `;
+        document.head.appendChild(style);
+        panel = document.createElement('aside');
+        panel.id = 'active-marches';
+        panel.setAttribute('aria-label', 'Active marches');
+        document.body.appendChild(panel);
+      }
+      return panel;
+    }
+
+    function speedUpMarch(id) {
+      const march = combatState.rallies.find((entry) => entry.id === id && entry.status === 'marching');
+      if (!march) return;
+      if (!gs.spendResource('cash', 5000)) {
+        const toast = document.getElementById('toast');
+        if (toast) {
+          toast.textContent = 'Need $5,000 to speed up';
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+        return;
+      }
+      march.endsAt = Date.now();
+      gs.saveState();
+      processRallies();
+    }
+
+    function updateActiveMarchUI() {
+      const panel = ensureActiveMarchUI();
+      const active = combatState.rallies.filter((march) => march.status === 'marching');
+      panel.classList.toggle('open', active.length > 0);
+
+      if (!active.length) panel.innerHTML = '';
+      else {
+        panel.innerHTML = '<h4>Active Marches</h4>' + active.map((march) => {
+          const remaining = Math.max(0, march.endsAt - Date.now());
+          const duration = Number(march.duration || march.profile.duration || 1);
+          const progress = Math.max(0, Math.min(100, remaining / duration * 100));
+          const type = march.rally ? 'Squad Rally' : 'Solo March';
+          return `<div class="active-march-row" data-march-id="${march.id}">
+            <span class="active-march-name">${march.profile.name}<br>${type}</span>
+            <span class="active-march-time">${formatCountdown(remaining)}</span>
+            <div class="active-march-progress"><span style="width:${progress}%"></span></div>
+            <button type="button" class="action-btn active-march-speed" data-speed-march="${march.id}">Speed Up · $5,000</button>
+          </div>`;
+        }).join('');
+        panel.querySelectorAll('[data-speed-march]').forEach((button) => {
+          button.addEventListener('click', () => speedUpMarch(button.dataset.speedMarch));
+        });
+      }
+
+      ['squad', 'convoy'].forEach((targetId) => {
+        const entity = document.getElementById(targetId);
+        if (!entity) return;
+        let badge = entity.querySelector('.combat-map-countdown');
+        const march = active.find((entry) => entry.targetId === targetId);
+        if (!march) {
+          if (badge) badge.remove();
+          return;
+        }
+        if (!badge) {
+          badge = document.createElement('div');
+          badge.className = 'combat-map-countdown';
+          entity.appendChild(badge);
+        }
+        badge.textContent = formatCountdown(Math.max(0, march.endsAt - Date.now()));
+      });
     }
 
     function renderAlliance() {
@@ -218,14 +412,48 @@
           startMarch(target, button.dataset.march === 'rally');
         });
       });
-      drawer.appendChild(controls);
+      const closeButton = document.getElementById('world-drawer-close');
+      drawer.insertBefore(controls, closeButton);
+
+      const updateControls = () => {
+        const title = (document.getElementById('world-drawer-title').textContent || '').toLowerCase();
+        const soloButton = controls.querySelector('[data-march="solo"]');
+        const rallyButton = controls.querySelector('[data-march="rally"]');
+        const drawerAction = document.getElementById('world-drawer-action');
+        const isHitSquad = title.includes('hit squad');
+        const isConvoy = title.includes('armored convoy');
+
+        soloButton.style.display = (isHitSquad || isConvoy) ? 'none' : '';
+        rallyButton.style.display = isHitSquad ? 'none' : isConvoy ? '' : '';
+        drawerAction.style.display = isConvoy ? 'none' : '';
+        drawerAction.textContent = isHitSquad ? 'Attack' : 'Inspect';
+      };
+
+      document.getElementById('world-drawer-action').addEventListener('click', (event) => {
+        const title = (document.getElementById('world-drawer-title').textContent || '').toLowerCase();
+        if (!title.includes('hit squad')) return;
+        event.stopImmediatePropagation();
+        startMarch('squad', false);
+      }, true);
+
+      updateControls();
+      new MutationObserver(updateControls).observe(
+        document.getElementById('world-drawer-title'),
+        { childList: true, characterData: true, subtree: true }
+      );
+      new MutationObserver(updateControls).observe(drawer, { attributes: true, attributeFilter: ['class'] });
     }
 
     gs.CombatAndRallies = { resolveCombat, startMarch, processRallies };
     ensureAllianceButton();
     ensureMarchControls();
+    ensureActiveMarchUI();
     renderAlliance();
+    updateActiveMarchUI();
+    ensureMarchOverlay();
+    requestAnimationFrame(animateMarchOverlay);
     setInterval(processRallies, 1000);
+    setInterval(updateActiveMarchUI, 1000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
