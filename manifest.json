@@ -1,0 +1,9 @@
+{
+  "name": "IRON SYNDICATE",
+  "short_name": "IronSyndicate",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120"
+}

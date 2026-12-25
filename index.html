@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.json">
   <title>IRON SYNDICATE</title>
   <style>
     * {
@@ -14,10 +15,12 @@
     }
 
     html, body {
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100dvh;
       overflow: hidden;
-      background-color: #0b0d10;
+      margin: 0;
+      padding: 0;
+      background: #0b1120;
       font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       color: #f1f5f9;
     }
@@ -25,10 +28,10 @@
     #viewport {
       position: relative;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       cursor: grab;
-      background: #111920;
+      background: #0b1120;
       touch-action: none;
       overscroll-behavior: none;
     }
@@ -649,6 +652,14 @@
         line-height: 1;
       }
 
+      #fullscreen-toggle {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        padding: 0;
+        font-size: 1.15rem;
+      }
+
       #hud-bottom {
         left: 8px;
         right: 8px;
@@ -682,6 +693,15 @@
         font-size: 0.68rem;
       }
     }
+
+    #fullscreen-toggle {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      padding: 0;
+      font-size: 1.15rem;
+      pointer-events: auto;
+    }
   </style>
 </head>
 <body>
@@ -695,6 +715,7 @@
       <div class="stat-pill">HQ <span id="hq-val">1</span></div>
       <div class="stat-pill">VIP <span id="vip-val">1</span></div>
     </div>
+    <button type="button" id="fullscreen-toggle" class="action-btn" aria-label="Toggle fullscreen">⛶</button>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -1331,6 +1352,18 @@
     document.getElementById('btn-heist').addEventListener('click', () => {
       const convoy = document.getElementById('convoy');
       centerOn(parseFloat(convoy.style.left), parseFloat(convoy.style.top));
+    });
+
+    document.getElementById('fullscreen-toggle').addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else {
+          await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        }
+      } catch (error) {
+        console.warn('Fullscreen request failed:', error);
+      }
     });
 
     const convoyWaypoints = [
