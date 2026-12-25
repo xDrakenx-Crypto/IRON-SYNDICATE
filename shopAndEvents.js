@@ -22,6 +22,7 @@
     launch.purchased = launch.purchased || {};
     launch.inventory = launch.inventory || { speed5: 0, speed15: 0, staminaRefills: 0 };
     launch.growthClaimed = launch.growthClaimed || [];
+    launch.login = launch.login || { startDate: null, streak: 0, lastClaimDate: null };
 
     const eventsPanel = document.getElementById('events-panel');
     if (!eventsPanel) return;
@@ -67,6 +68,80 @@
     function todayKey() {
       const date = new Date();
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function dayDifference(a, b) {
+      const oneDay = 86400000;
+      return Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / oneDay);
+    }
+
+    const loginRewards = [
+      { cash: 10000, label: '$10,000 Cash' },
+      { gems: 100, label: '100 Crowns' },
+      { staminaRefills: 1, label: '1 Stamina Refill' },
+      { cash: 25000, label: '$25,000 Cash' },
+      { gems: 250, label: '250 Crowns' },
+      { speed15: 1, label: '1x 15m Speed-Up' },
+      { gems: 500, cash: 50000, label: '500 Crowns · $50,000 Cash' }
+    ];
+
+    function loginStatus() {
+      const today = todayKey();
+      if (!launch.login.startDate) launch.login.startDate = today;
+      if (launch.login.lastClaimDate) {
+        const diff = dayDifference(launch.login.lastClaimDate, today);
+        if (diff > 1) launch.login.streak = 0;
+      }
+      const claimedToday = launch.login.lastClaimDate === today;
+      const dayIndex = claimedToday ? ((launch.login.streak - 1) % 7) : (launch.login.streak % 7);
+      return { today, claimedToday, dayIndex: Math.min(6, Math.max(0, dayIndex)) };
+    }
+
+    function updateLoginBadge() {
+      const hudEvents = document.getElementById('shop-events-nav');
+      if (!hudEvents) return;
+      let badge = hudEvents.querySelector('.shop-unclaimed-badge');
+      const unclaimed = !loginStatus().claimedToday;
+      if (unclaimed && !badge) {
+        badge = document.createElement('span');
+        badge.className = 'nav-badge visible shop-unclaimed-badge';
+        hudEvents.style.position = 'relative';
+        hudEvents.appendChild(badge);
+      }
+      if (badge) badge.classList.toggle('visible', unclaimed);
+      if (badge && !unclaimed) badge.remove();
+    }
+
+    function claimDailyLogin() {
+      const status = loginStatus();
+      if (status.claimedToday) {
+        toast('Today’s reward already claimed');
+        return;
+      }
+      const day = launch.login.lastClaimDate ? (launch.login.streak % 7) : 0;
+      const reward = loginRewards[day];
+      if (reward.cash) addResource('cash', reward.cash);
+      if (reward.gems) addResource('gems', reward.gems);
+      if (reward.staminaRefills) launch.inventory.staminaRefills += reward.staminaRefills;
+      if (reward.speed15) launch.inventory.speed15 += reward.speed15;
+      launch.login.streak = (launch.login.streak % 7) + 1;
+      launch.login.lastClaimDate = status.today;
+      saveAndUpdate(`+${reward.label}`);
+      updateLoginBadge();
+    }
+
+    function renderDailyLogin() {
+      const container = document.getElementById('daily-login-streak');
+      if (!container) return;
+      const status = loginStatus();
+      container.innerHTML = `
+        <div class="daily-login-heading"><strong>Daily Login Streak</strong><span>Day ${status.claimedToday ? status.dayIndex + 1 : (launch.login.streak % 7) + 1}</span></div>
+        <div class="daily-login-grid">${loginRewards.map((reward, index) => `
+          <div class="daily-login-day ${index === (status.claimedToday ? status.dayIndex - 1 : launch.login.streak % 7) ? 'current' : ''} ${status.claimedToday && index < status.dayIndex ? 'claimed' : ''}">
+            <b>Day ${index + 1}</b><small>${reward.label}</small>
+          </div>`).join('')}</div>
+        <button class="shop-buy daily-login-claim" ${status.claimedToday ? 'disabled' : ''}>${status.claimedToday ? 'CLAIMED' : 'CLAIM'}</button>`;
+      container.querySelector('.daily-login-claim').addEventListener('click', claimDailyLogin);
     }
 
     function addResource(resource, amount) {
@@ -195,7 +270,8 @@
           <button class="shop-buy" data-growth="${milestone.hq}" ${!unlocked || claimed ? 'disabled' : ''}>${claimed ? 'CLAIMED' : unlocked ? 'CLAIM' : 'LOCKED'}</button>
         </article>`;
       }).join('');
-      container.innerHTML = `<h3>Growth Fund Milestones</h3><div class="shop-spend-grid">${milestoneHtml}</div>`;
+      container.innerHTML = `<div id="daily-login-streak" class="daily-login"></div><h3>Growth Fund Milestones</h3><div class="shop-spend-grid">${milestoneHtml}</div>`;
+      renderDailyLogin();
       container.querySelectorAll('[data-growth]').forEach((button) => {
         button.addEventListener('click', () => {
           const hq = Number(button.dataset.growth);
@@ -260,17 +336,29 @@
       .crown-card { text-align:center; }
       .crown-count { font-size:1.15rem; font-weight:900; color:#facc15; }
       .shop-badge { justify-self:start; padding:3px 6px; border-radius:999px; background:#7c2d12; color:#fed7aa; font-size:.58rem; font-weight:900; }
+      .daily-login { display:grid; gap:8px; padding:10px; margin-bottom:10px; border:1px solid rgba(250,204,21,.38); border-radius:12px; background:rgba(120,53,15,.22); }
+      .daily-login-heading { display:flex; justify-content:space-between; color:#fef3c7; }
+      .daily-login-heading span { color:#facc15; font-weight:900; }
+      .daily-login-grid { display:grid; grid-template-columns:repeat(7,minmax(58px,1fr)); gap:5px; overflow-x:auto; padding-bottom:3px; }
+      .daily-login-day { display:grid; gap:3px; min-height:68px; padding:6px 4px; text-align:center; border:1px solid rgba(148,163,184,.28); border-radius:8px; background:#1e293b; }
+      .daily-login-day b { font-size:.62rem; color:#fff; }
+      .daily-login-day small { font-size:.52rem; color:#cbd5e1; }
+      .daily-login-day.current { border-color:#facc15; box-shadow:0 0 12px rgba(250,204,21,.22); }
+      .daily-login-day.claimed { opacity:.55; }
+      .daily-login-claim { background:linear-gradient(135deg,#eab308,#f97316)!important; border-color:#fde047!important; color:#111827!important; }
       @media (max-width:520px) { #events-panel { left:8px; width:calc(100vw - 16px); } .shop-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); } .shop-scroll { height:calc(100% - 148px); } }
     `;
     document.head.appendChild(style);
 
     const hudEvents = document.createElement('button');
     hudEvents.className = 'action-btn';
+    hudEvents.id = 'shop-events-nav';
     hudEvents.type = 'button';
     hudEvents.textContent = 'SHOP / EVENTS';
     hudEvents.addEventListener('click', () => eventsPanel.classList.toggle('open'));
     const hudBottom = document.getElementById('hud-bottom');
     if (hudBottom) hudBottom.appendChild(hudEvents);
+    updateLoginBadge();
 
     window.ShopAndEvents = {
       grantLedger: () => false,
