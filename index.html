@@ -489,6 +489,62 @@
     #dev-panel.open { display: grid; gap: 7px; }
     #dev-panel h3 { margin: 0 0 2px; color: #f87171; font-size: .85rem; }
     #dev-panel .action-btn { width: 100%; padding: 7px 8px; }
+
+    #alliance-panel {
+      position: fixed;
+      left: 16px;
+      bottom: 78px;
+      width: min(360px, calc(100vw - 32px));
+      z-index: 175;
+      display: none;
+      max-height: 55vh;
+      overflow: auto;
+      background: rgba(8,12,18,.97);
+      border: 1px solid rgba(251,191,36,.38);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    #alliance-panel.open { display: block; }
+    #alliance-panel h3 { color:#fbbf24; margin:6px 0; }
+    #alliance-feed { color:#cbd5e1; font-size:.72rem; line-height:1.45; }
+
+    #liveops-panel, #leaderboard-panel {
+      position: fixed;
+      z-index: 185;
+      bottom: 78px;
+      width: min(390px, calc(100vw - 32px));
+      max-height: 58vh;
+      overflow: auto;
+      display: none;
+      background: rgba(8,12,18,.97);
+      border: 1px solid rgba(251,191,36,.38);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    #liveops-panel { left: 16px; }
+    #leaderboard-panel { right: 16px; }
+    #liveops-panel.open, #leaderboard-panel.open { display: block; }
+    #liveops-panel h3, #leaderboard-panel h3 { color:#fbbf24; margin:6px 0; }
+    .liveops-row { border:1px solid rgba(148,163,184,.25); border-radius:8px; padding:8px; margin:6px 0; color:#cbd5e1; font-size:.72rem; }
+    .nav-badge { position:absolute; right:-5px; top:-6px; min-width:18px; height:18px; display:none; align-items:center; justify-content:center; border-radius:9px; background:#dc2626; color:white; font-size:.62rem; font-weight:900; }
+    .nav-badge.visible { display:flex; }
+
+    #offline-modal {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 230;
+      width: min(380px, calc(100vw - 32px));
+      display: none;
+      background: rgba(8,12,18,.98);
+      border: 1px solid rgba(251,191,36,.45);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    #offline-modal.open { display:block; }
+    #offline-modal h3 { color:#fbbf24; margin:0 0 8px; }
+    #offline-modal p { color:#cbd5e1; font-size:.78rem; }
   </style>
 </head>
 <body>
@@ -642,6 +698,27 @@
     <button class="action-btn" id="report-close">Close</button>
   </aside>
 
+  <aside id="alliance-panel" aria-label="Syndicate and alliance">
+    <h3>Syndicate / Alliance</h3>
+    <div id="alliance-feed"></div>
+  </aside>
+
+  <aside id="liveops-panel" aria-label="Syndicate bounty board">
+    <h3>24-Hour Syndicate Bounties</h3>
+    <div id="bounty-list"></div>
+  </aside>
+
+  <aside id="leaderboard-panel" aria-label="Region leaderboard">
+    <h3>Region Leaderboard</h3>
+    <div id="leaderboard-content"></div>
+  </aside>
+
+  <div id="offline-modal" role="dialog" aria-modal="true">
+    <h3>Offline Earnings</h3>
+    <p id="offline-summary"></p>
+    <button class="action-btn primary" id="offline-close">Collect</button>
+  </div>
+
   <div id="dev-tools">
     <button class="action-btn" id="dev-toggle" type="button">DEV</button>
     <div id="dev-panel" aria-label="Developer tools">
@@ -659,6 +736,8 @@
   <script src="baseSystems.js"></script>
   <script src="shopAndEvents.js"></script>
   <script src="devTools.js"></script>
+  <script src="combatAndRallies.js"></script>
+  <script src="retentionAndLiveOps.js"></script>
   <script>
     const viewport = document.getElementById('viewport');
     const worldMap = document.getElementById('world-map');
