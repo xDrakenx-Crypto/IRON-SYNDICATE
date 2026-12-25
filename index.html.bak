@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IRON SYNDICATE</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0d10;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #f1f5f9;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      background: #0b0d10;
+    }
+
+    #viewport:active {
+      cursor: grabbing;
+    }
+
+    #world-map {
+      position: absolute;
+      width: 1920px;
+      height: 1080px;
+      background-image: url('assets/map_bg.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transform-origin: 0 0;
+      will-change: transform;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.9);
+    }
+
+    #world-map::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 45%, rgba(6, 8, 12, 0.55) 100%);
+    }
+
+    #hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: linear-gradient(180deg, rgba(10, 12, 16, 0.92) 0%, rgba(10, 12, 16, 0) 100%);
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .hud-brand {
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 2px;
+      color: #fbbf24;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      background: rgba(15, 20, 28, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+    }
+
+    .stat-cash { color: #4ade80; }
+    .stat-influence { color: #f87171; }
+    .stat-heat { color: #fbbf24; }
+
+    .map-entity {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .map-entity:hover {
+      transform: translate(-50%, -53%) scale(1.04);
+      z-index: 20;
+    }
+
+    /* Frame clips off bottom watermark strip on entity PNGs */
+    .entity-art-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 10px;
+      clip-path: inset(0 0 11% 0);
+      filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.78));
+    }
+
+    .entity-art-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+
+    .entity-label {
+      position: relative;
+      z-index: 5;
+      margin: -4px auto 0;
+      width: fit-content;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: rgba(10, 12, 16, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #f8fafc;
+      white-space: nowrap;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .entity-shadow {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 78%;
+      height: 28%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, transparent 72%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* CSS backing patch for underground_casino.png */
+    #casino .casino-backing-patch {
+      position: absolute;
+      z-index: 1;
+      pointer-events: none;
+      left: 16%;
+      bottom: 18%;
+      width: 64%;
+      height: 36%;
+      background: linear-gradient(180deg, #1b1d22 0%, #23262d 55%, #16181d 100%);
+      clip-path: polygon(8% 36%, 44% 12%, 94% 44%, 64% 96%, 4% 64%);
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7);
+      opacity: 0.96;
+    }
+
+    #casino .casino-grate-patch {
+      position: absolute;
+      z-index: 1;
+      pointer-events: none;
+      left: 18%;
+      bottom: 24%;
+      width: 14%;
+      height: 11%;
+      background: #2b2e35;
+      transform: skewY(26deg);
+      border: 1px solid #181a1f;
+    }
+
+    #convoy {
+      z-index: 16;
+      transition: left 2.4s linear, top 2.4s linear, transform 0.15s ease;
+    }
+
+    .convoy-badge {
+      position: relative;
+      margin: 0 auto 4px;
+      width: fit-content;
+      z-index: 6;
+      background: #f59e0b;
+      color: #0b0d10;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.6px;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    #hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .action-btn {
+      background: rgba(15, 20, 28, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      border-color: #f87171;
+    }
+
+    #modal {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(360px, 92vw);
+      background: rgba(12, 15, 22, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 150;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+    }
+
+    #modal.open {
+      display: block;
+    }
+
+    #modal-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: #fbbf24;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    #modal-desc {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #4ade80;
+      color: #4ade80;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="hud-top">
+    <div class="hud-brand">IRON SYNDICATE</div>
+    <div class="hud-stats">
+      <div class="stat-pill stat-cash">💵 <span id="cash-val">$250,000</span></div>
+      <div class="stat-pill stat-influence">👑 <span id="inf-val">120</span></div>
+      <div class="stat-pill stat-heat">🚨 <span id="heat-val">15%</span></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="viewport">
+    <div id="world-map">
+
+      <div id="tower" class="map-entity" style="left: 960px; top: 370px; width: 230px;"
+           data-title="Syndicate Tower"
+           data-desc="Your citywide command stronghold. Collect tribute and coordinate turf wars across the district."
+           data-action="Collect Tribute (+$25,000)"
+           data-reward="25000">
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/syndicate_tower.png" alt="Syndicate Tower" /></div>
+        <div class="entity-label">Syndicate Tower</div>
+      </div>
+
+      <div id="base" class="map-entity" style="left: 590px; top: 610px; width: 220px;"
+           data-title="Safehouse HQ"
+           data-desc="Fortified safehouse and crew staging compound. Keeps your cash laundered and your hit squad ready."
+           data-action="Collect Stash (+$15,000)"
+           data-reward="15000">
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/player_base.png" alt="Safehouse HQ" /></div>
+        <div class="entity-label">Safehouse HQ</div>
+      </div>
+
+      <div id="casino" class="map-entity" style="left: 1310px; top: 550px; width: 205px;"
+           data-title="Underground Casino"
+           data-desc="High-stakes backroom tables and neon-lit vault. Generates steady street cash."
+           data-action="Skim Vault (+$20,000)"
+           data-reward="20000">
+        <div class="entity-shadow"></div>
+        <div class="casino-backing-patch"></div>
+        <div class="casino-grate-patch"></div>
+        <div class="entity-art-wrap"><img src="assets/underground_casino.png" alt="Underground Casino" /></div>
+        <div class="entity-label">Underground Casino</div>
+      </div>
+
+      <div id="chopshop" class="map-entity" style="left: 850px; top: 660px; width: 210px;"
+           data-title="Chop Shop"
+           data-desc="Strips hot rides and outfits armored vans for your next street hit."
+           data-action="Sell Parts (+$12,000)"
+           data-reward="12000">
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/chop_shop.png" alt="Chop Shop" /></div>
+        <div class="entity-label">Chop Shop</div>
+      </div>
+
+      <div id="squad" class="map-entity" style="left: 740px; top: 440px; width: 155px;"
+           data-title="Hit Squad"
+           data-desc="Enforcers armed and ready to intercept rivals or hit the Armored Convoy."
+           data-action="Deploy Patrol (+10 Influence)"
+           data-reward="0"
+           data-inf="10">
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/hit_squad.png" alt="Hit Squad" /></div>
+        <div class="entity-label">Hit Squad</div>
+      </div>
+
+      <div id="convoy" class="map-entity" style="left: 1150px; top: 700px; width: 215px;"
+           data-title="Armored Convoy"
+           data-desc="Bank cash transport rolling through the district. Intercept it before it clears the bridge."
+           data-action="Hit Convoy (+$50,000)"
+           data-reward="50000"
+           data-heat="10">
+        <div class="convoy-badge">HEIST TARGET</div>
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/armored_convoy.png" alt="Armored Convoy" /></div>
+        <div class="entity-label">Armored Convoy</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="modal">
+    <div id="modal-title"></div>
+    <div id="modal-desc"></div>
+    <div class="modal-actions">
+      <button class="action-btn" id="modal-close">Close</button>
+      <button class="action-btn primary" id="modal-action"></button>
+    </div>
+  </div>
+
+  <div id="hud-bottom">
+    <button class="action-btn" id="btn-center">Center Map</button>
+    <button class="action-btn primary" id="btn-heist">Locate Convoy</button>
+  </div>
+
+  <script>
+    const viewport = document.getElementById('viewport');
+    const worldMap = document.getElementById('world-map');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalAction = document.getElementById('modal-action');
+    const modalClose = document.getElementById('modal-close');
+    const toast = document.getElementById('toast');
+
+    let cash = 250000;
+    let influence = 120;
+    let heat = 15;
+    let activeEntity = null;
+
+    let mapX = (window.innerWidth - 1920) / 2;
+    let mapY = (window.innerHeight - 1080) / 2;
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+
+    function updateMapTransform() {
+      const minX = Math.min(0, window.innerWidth - 1920);
+      const minY = Math.min(0, window.innerHeight - 1080);
+      mapX = Math.max(minX, Math.min(0, mapX));
+      mapY = Math.max(minY, Math.min(0, mapY));
+      worldMap.style.transform = `translate3d(${mapX}px, ${mapY}px, 0)`;
+    }
+
+    function centerOn(x, y) {
+      mapX = window.innerWidth / 2 - x;
+      mapY = window.innerHeight / 2 - y;
+      updateMapTransform();
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function updateHUD() {
+      document.getElementById('cash-val').textContent = '$' + cash.toLocaleString();
+      document.getElementById('inf-val').textContent = influence;
+      document.getElementById('heat-val').textContent = heat + '%';
+    }
+
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.map-entity')) return;
+      isDragging = true;
+      startX = e.clientX - mapX;
+      startY = e.clientY - mapY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      mapX = e.clientX - startX;
+      mapY = e.clientY - startY;
+      updateMapTransform();
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    document.querySelectorAll('.map-entity').forEach((el) => {
+      el.addEventListener('click', () => {
+        activeEntity = el;
+        modalTitle.textContent = el.dataset.title;
+        modalDesc.textContent = el.dataset.desc;
+        modalAction.textContent = el.dataset.action;
+        modal.classList.add('open');
+      });
+    });
+
+    modalClose.addEventListener('click', () => {
+      modal.classList.remove('open');
+    });
+
+    modalAction.addEventListener('click', () => {
+      if (!activeEntity) return;
+      const reward = Number(activeEntity.dataset.reward || 0);
+      const infGain = Number(activeEntity.dataset.inf || 0);
+      const heatGain = Number(activeEntity.dataset.heat || 0);
+
+      cash += reward;
+      influence += infGain;
+      heat = Math.min(100, heat + heatGain);
+      updateHUD();
+
+      if (reward > 0) {
+        showToast(`+$${reward.toLocaleString()} collected!`);
+      } else if (infGain > 0) {
+        showToast(`+${infGain} Influence gained!`);
+      }
+      modal.classList.remove('open');
+    });
+
+    document.getElementById('btn-center').addEventListener('click', () => {
+      centerOn(960, 560);
+    });
+
+    document.getElementById('btn-heist').addEventListener('click', () => {
+      const convoy = document.getElementById('convoy');
+      centerOn(parseFloat(convoy.style.left), parseFloat(convoy.style.top));
+    });
+
+    const convoyWaypoints = [
+      { left: 1150, top: 700 },
+      { left: 1440, top: 700 },
+      { left: 1440, top: 440 },
+      { left: 1100, top: 440 }
+    ];
+    let wpIndex = 0;
+    setInterval(() => {
+      wpIndex = (wpIndex + 1) % convoyWaypoints.length;
+      const convoy = document.getElementById('convoy');
+      convoy.style.left = convoyWaypoints[wpIndex].left + 'px';
+      convoy.style.top = convoyWaypoints[wpIndex].top + 'px';
+    }, 3200);
+
+    centerOn(960, 560);
+    window.addEventListener('resize', updateMapTransform);
+  </script>
+</body>
+</html>

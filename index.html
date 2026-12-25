@@ -1,731 +1,983 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>IRON SYNDICATE</title>
-<style>
-*{box-sizing:border-box}
-:root{color-scheme:dark;--cyan:#37e9ff;--magenta:#ff3bbd;--amber:#ffc34a;--ink:#090d12;--panel:#101923ee}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05080b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eafcff;touch-action:none}
-#app{height:100%;display:grid;grid-template-rows:auto 1fr auto}
-header{height:62px;background:linear-gradient(180deg,#111a22,#080d12);border-bottom:1px solid #2c5360;display:flex;align-items:center;padding:6px 10px;gap:8px;z-index:3}
-.brand{font-weight:900;letter-spacing:.16em;font-size:13px;color:#fff;text-shadow:0 0 12px #39dfff;margin-right:auto;white-space:nowrap}
-.resources{display:flex;gap:5px;overflow-x:auto}
-.res{min-width:65px;padding:4px 7px;border-left:2px solid #31586a;background:#0b1219;font-size:10px;text-align:right}
-.res b{display:block;color:#fff;font-size:12px}
-#canvasWrap{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 30%,#18313a 0,#091014 55%,#05070a 100%)}
-canvas{width:100%;height:100%;display:block}
-#toast{position:absolute;left:50%;bottom:18px;transform:translate(-50%,20px);background:#101923;border:1px solid var(--cyan);padding:9px 14px;border-radius:3px;opacity:0;pointer-events:none;transition:.25s;font-size:12px;z-index:8}
-#toast.show{opacity:1;transform:translate(-50%,0)}
-.bottom-nav{height:48px;background:#090d12;border-top:1px solid #263c46;display:flex;align-items:center;justify-content:center;gap:8px}
-.navbtn,.iconbtn,button{border:1px solid #365661;background:linear-gradient(#17252e,#0c141a);color:#dffaff;padding:8px 11px;border-radius:3px;font-weight:700;touch-action:manipulation}
-button:active{transform:translateY(1px)}
-button:disabled{opacity:.45}
-.navbtn{font-size:11px}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-height:min(78vh,650px);background:linear-gradient(145deg,#15212b,#080d12);border-top:2px solid var(--cyan);box-shadow:0 -12px 50px #000;z-index:999;transform:translateY(105%);transition:.28s ease;padding:14px 16px 22px;overflow:auto}
-.sheet.open{transform:translateY(0)}
-.handle{width:44px;height:4px;background:#58727b;border-radius:4px;margin:-5px auto 12px}
-.sheet h2{margin:0 0 3px;font-size:18px;letter-spacing:.08em}
-.muted{color:#91aab3;font-size:11px}
-.stats{display:flex;gap:8px;margin:10px 0}
-.stat{flex:1;border:1px solid #294650;background:#0a1117;padding:7px;font-size:11px}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.primary{grid-column:1/-1;background:linear-gradient(90deg,#176477,#193447);border-color:var(--cyan)}
-.cost{color:#b9d1d8;font-size:10px;display:block;margin-top:3px}
-.skin-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
-.skin-card{border:1px solid #345;padding:8px;background:#0b1218;font-size:11px}
-.skin-card.active{border-color:var(--cyan);box-shadow:0 0 10px #37e9ff55}
-.skin-card button{width:100%;margin-top:6px;padding:5px}
-#devBtn{position:absolute;right:8px;top:70px;z-index:9;font-size:9px;padding:5px 7px;opacity:.75}
-#devPanel{position:absolute;right:8px;top:105px;width:230px;max-height:calc(100vh - 120px);overflow:auto;background:#080d12f5;border:1px solid #f55;padding:8px;z-index:10;display:none}
-#devPanel.open{display:grid;gap:5px}
-#devPanel button{font-size:11px}
-.queues{display:flex;gap:6px;margin:8px 0}
-.queue{flex:1;border:1px solid #304853;background:#091017;padding:7px;font-size:10px}
-.queue.active{border-color:#ffc34a}
-.queue button{padding:3px 5px;font-size:9px}
-.scrim{position:fixed;inset:0;background:#0008;z-index:998;display:none}
-.scrim.open{display:block}
-.tabs{display:flex;gap:5px;margin:8px 0}.tabs button{flex:1;font-size:10px}.tabs button.active{border-color:var(--cyan);box-shadow:0 0 8px #37e9ff55}
-.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tier-card{border:1px solid #304853;background:#091017;padding:7px;font-size:10px}.tier-card.locked{opacity:.5}.tier-card button{width:100%;margin-top:5px;font-size:9px;padding:5px}
-.train-controls{display:grid;grid-template-columns:1fr auto auto auto;gap:5px;align-items:center;margin:8px 0}.train-controls input{width:100%}.train-controls button{padding:5px;font-size:9px}
-.tech-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.tech-card{border:1px solid #304853;background:#091017;padding:8px;font-size:10px}.tech-card button{width:100%;margin-top:6px;padding:5px;font-size:9px}.tech-card.active{border-color:#ffc34a}
-.roster{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.roster .stat{min-width:0}
-.drawer-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.hero-grid,.gear-grid,.rig-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.hero-card,.gear-card,.rig-card{border:1px solid #304853;background:#091017;padding:8px;font-size:10px}.hero-card.selected{border-color:#ffc34a}.hero-card button,.gear-card button,.rig-card button{width:100%;margin-top:5px;padding:5px;font-size:9px}.pairing{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pair-slot{border:1px solid #365661;background:#0c141a;padding:8px}.squad-line{display:flex;align-items:center;gap:8px}.rig-order{display:flex;gap:8px}.rig-order div{flex:1;border:1px solid #365661;padding:8px;text-align:center}.bottom-nav{overflow-x:auto}
-.report-row{border:1px solid #304853;background:#091017;padding:8px;margin:6px 0;font-size:10px}.world-toolbar{position:absolute;left:8px;top:8px;z-index:7;display:flex;gap:5px}.world-toolbar button{font-size:9px;padding:5px 7px}.world-jumps{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:2px;background:#091017cc;border:1px solid #365661;padding:2px}.world-jumps button{font-size:9px;padding:4px 6px}.map-status{position:absolute;right:8px;top:8px;background:#091017cc;border:1px solid #365661;padding:5px;font-size:9px;z-index:7}
-.map-node{position:absolute;pointer-events:auto!important;z-index:30!important;width:30px;height:30px;margin:-15px 0 0 -15px;border:2px solid #9ff5ff;border-radius:50%;background:#203845cc;box-shadow:0 0 12px #37e9ffaa;touch-action:manipulation}.map-node.gate{border-color:#ffc34a}.map-node.boss{border-color:#d66cff}.map-node.locked{opacity:.45}.map-node-label{position:absolute;pointer-events:none;z-index:29;transform:translate(-50%,25px);width:110px;text-align:center;color:#eff;font-size:8px;text-shadow:0 1px 3px #000}
-.bottom-nav{gap:2px}.bottom-nav .navbtn{font-size:8px;padding:6px 4px}.pass5-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.pass5-card{border:1px solid #304853;background:#091017;padding:8px;font-size:10px}.pass5-card button{width:100%;margin-top:5px;font-size:9px;padding:5px}.progress{height:7px;background:#1b2630;border:1px solid #365661}.progress i{display:block;height:100%;background:var(--cyan)}
-@media(max-width:700px){header{height:auto;min-height:58px}.brand{width:100%;position:absolute;top:3px;text-align:left}.resources{padding-top:20px;width:100%}.res{min-width:58px}.bottom-nav{height:43px}.sheet{padding-bottom:14px}.actions{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.tier-grid,.tech-grid,.hero-grid,.gear-grid,.rig-grid{grid-template-columns:1fr}.roster{grid-template-columns:repeat(2,1fr)}.train-controls{grid-template-columns:1fr 1fr}.drawer-actions{grid-template-columns:1fr 1fr}.bottom-nav{gap:3px}.navbtn{padding:6px 5px;font-size:9px}.sheet{max-height:82vh}}
-@media(max-width:560px){.pass5-grid{grid-template-columns:1fr}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IRON SYNDICATE</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0d10;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #f1f5f9;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      background: #111920;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #viewport:active {
+      cursor: grabbing;
+    }
+
+    #world-map {
+      position: absolute;
+      width: 2560px;
+      height: 1440px;
+      background: transparent;
+      transform-origin: 0 0;
+      will-change: transform;
+      box-shadow: none;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #grid-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #world-map { z-index: 1; }
+
+    #hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: linear-gradient(180deg, rgba(10, 12, 16, 0.92) 0%, rgba(10, 12, 16, 0) 100%);
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .hud-brand {
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 2px;
+      color: #fbbf24;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      background: rgba(15, 20, 28, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+    }
+
+    .stat-cash { color: #4ade80; }
+    .stat-influence { color: #f87171; }
+    .stat-heat { color: #fbbf24; }
+
+    .map-entity {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .map-entity.footprint-3x3 { width: 211.2px; }
+    .map-entity.footprint-2x2 { width: 140.8px; }
+    .map-entity.footprint-1x1 { width: 70.4px; }
+
+    .map-entity:hover {
+      transform: translate(-50%, -103%) scale(1.04);
+      z-index: 1000 !important;
+    }
+
+    /* Frame clips off bottom watermark strip on entity PNGs */
+    .entity-art-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      overflow: hidden;
+      filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.78));
+    }
+
+    .footprint-3x3 .entity-art-wrap { height: 211.2px; }
+    .footprint-2x2 .entity-art-wrap { height: 140.8px; }
+    .footprint-1x1 .entity-art-wrap { height: 70.4px; }
+    #tower.footprint-3x3 .entity-art-wrap { height: 231px; }
+
+    .entity-art-wrap img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      pointer-events: none;
+    }
+
+    .entity-label {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      margin: 2px auto 0;
+      width: fit-content;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(10, 12, 16, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #f8fafc;
+      white-space: nowrap;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .grid-preview {
+      position: absolute;
+      width: 128px;
+      height: 64px;
+      transform: translate(-50%, -50%);
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      border: 2px solid;
+      pointer-events: none;
+      z-index: 80;
+      opacity: 0.78;
+    }
+
+    .grid-preview.valid {
+      background: rgba(74, 222, 128, 0.28);
+      border-color: #4ade80;
+    }
+
+    .grid-preview.blocked {
+      background: rgba(248, 113, 113, 0.28);
+      border-color: #f87171;
+    }
+
+    .entity-shadow {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 78%;
+      height: 28%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, transparent 72%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* CSS backing patch for underground_casino.png */
+    #casino .casino-backing-patch {
+      position: absolute;
+      z-index: 1;
+      pointer-events: none;
+      left: 16%;
+      bottom: 18%;
+      width: 64%;
+      height: 36%;
+      background: linear-gradient(180deg, #1b1d22 0%, #23262d 55%, #16181d 100%);
+      clip-path: polygon(8% 36%, 44% 12%, 94% 44%, 64% 96%, 4% 64%);
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7);
+      opacity: 0.96;
+    }
+
+    #casino .casino-grate-patch {
+      position: absolute;
+      z-index: 1;
+      pointer-events: none;
+      left: 18%;
+      bottom: 24%;
+      width: 14%;
+      height: 11%;
+      background: #2b2e35;
+      transform: skewY(26deg);
+      border: 1px solid #181a1f;
+    }
+
+    #convoy {
+      z-index: 16;
+      transition: left 2.4s linear, top 2.4s linear, transform 0.15s ease;
+    }
+
+    .convoy-badge {
+      position: relative;
+      margin: 0 auto 4px;
+      width: fit-content;
+      z-index: 6;
+      background: #f59e0b;
+      color: #0b0d10;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.6px;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    #hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zoom-controls .action-btn {
+      min-width: 38px;
+      padding: 8px 10px;
+    }
+
+    #zoom-value {
+      min-width: 52px;
+      text-align: center;
+      color: #f8fafc;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .action-btn {
+      background: rgba(15, 20, 28, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      border-color: #f87171;
+    }
+
+    #modal {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(360px, 92vw);
+      background: rgba(12, 15, 22, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 150;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+    }
+
+    #modal.open {
+      display: block;
+    }
+
+    #modal-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: #fbbf24;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    #modal-desc {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #4ade80;
+      color: #4ade80;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    #base-view-toggle {
+      min-width: 118px;
+    }
+
+    #base-panel {
+      position: fixed;
+      inset: 64px 16px 78px;
+      z-index: 140;
+      display: none;
+      overflow: auto;
+      background: rgba(8, 12, 18, 0.96);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+    }
+
+    #base-panel.open { display: block; }
+    #base-panel h2 { color: #fbbf24; margin: 0 0 12px; }
+    #base-panel h3 { color: #f8fafc; margin: 10px 0 6px; font-size: 0.82rem; }
+    .base-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .base-card { border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(15, 23, 42, 0.72); border-radius: 10px; padding: 10px; }
+    .base-card p { color: #cbd5e1; font-size: 0.72rem; line-height: 1.35; margin: 5px 0 8px; }
+    .base-card .action-btn { padding: 7px 9px; margin: 3px 3px 0 0; }
+    #chop-claim-bubble {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #16a34a;
+      color: white;
+      font-size: 0.68rem;
+      cursor: pointer;
+    }
+
+    #world-drawer {
+      position: fixed;
+      right: 16px;
+      bottom: 78px;
+      width: min(340px, calc(100vw - 32px));
+      z-index: 180;
+      display: none;
+      background: rgba(8, 12, 18, 0.96);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.85);
+    }
+
+    #world-drawer.open { display: block; }
+    #world-drawer h3 { color: #fbbf24; margin: 0 0 6px; }
+    #world-drawer p { color: #cbd5e1; font-size: 0.78rem; margin: 0 0 10px; }
+  </style>
 </head>
 <body>
-<div id="app">
-  <header><div class="brand">IRON SYNDICATE</div><div class="resources" id="resources"></div></header>
-  <main id="canvasWrap">
-    <canvas id="game"></canvas>
-    <button id="devBtn">DEV</button>
-    <div id="devPanel">
-      <b style="color:#ff6868">DEVELOPER CONSOLE</b>
-      <button data-dev="resources">+100k All Resources</button>
-      <button data-dev="gems">+2,000 Gems</button>
-      <button data-dev="speed">+20 × 1h Speed-Ups</button>
-      <button data-dev="finish">Finish Active Timers</button>
-      <button data-dev="skins">Unlock All Skins</button>
-      <button data-dev="speedEach">+10 Speed-Ups (Each)</button>
-      <button data-dev="finishAll">Instant Finish All Timers</button>
-      <button data-dev="t5outriders">+500 T5 Outriders</button>
-      <button data-dev="wounded">Add 50 Wounded (Test)</button>
-      <button data-dev="heroExp">+50,000 Hero EXP</button>
-      <button data-dev="fragments">+100 Universal Fragments</button>
-      <button data-dev="gearResources">+500 Gear Scrap/Steel</button>
-      <button data-dev="maxRigs">Max Starter War-Rigs</button>
-      <button data-dev="finishMarches">Instant Finish Active Marches</button>
-      <button data-dev="unlockGates">Unlock All Region Gates</button>
-      <button data-dev="instantRallies">Instant-Launch Active Rallies</button>
-      <button data-dev="reset">Reset Save</button>
+
+  <div id="hud-top">
+    <div class="hud-brand">IRON SYNDICATE</div>
+    <div class="hud-stats">
+      <div class="stat-pill stat-cash">💵 <span id="cash-val">$250,000</span></div>
+      <div class="stat-pill stat-influence">👑 <span id="gems-val">100</span></div>
+      <div class="stat-pill">⚡ <span id="stamina-val">120/120</span></div>
+      <div class="stat-pill">HQ <span id="hq-val">1</span></div>
+      <div class="stat-pill">VIP <span id="vip-val">1</span></div>
     </div>
-    <div id="toast"></div>
-  </main>
-  <nav class="bottom-nav"><button class="navbtn" id="navBase">COMPOUND</button><button class="navbtn" id="navWorld">WORLD</button><button class="navbtn" id="navQueues">QUEUES</button><button class="navbtn" id="navArmy">ARMY</button><button class="navbtn" id="navHeroes">HEROES</button><button class="navbtn" id="navGear">GEAR</button><button class="navbtn" id="navRigs">RIGS</button><button class="navbtn" id="navAlliance">ALLIANCE</button><button class="navbtn" id="navEvents">EVENTS</button></nav>
-</div>
-<div class="scrim" id="scrim"></div>
-<section class="sheet" id="sheet" aria-modal="true">
-  <div class="handle"></div><div id="sheetContent"></div>
-</section>
-<script>
-const DEV_MODE = true;
+  </div>
 
-const SAVE_KEY='iron_syndicate_save_v1';
-const skinDefs=[
- {id:'concrete',name:'Concrete Bunker',cost:0,desc:'Free default'},
- {id:'neon',name:'Neon Syndicate',cost:1,desc:'Cyan/magenta rain glow'},
- {id:'gold',name:'Gold Cartel',cost:2,desc:'Black marble & gold'},
- {id:'fortress',name:'Armored Fortress',cost:3,desc:'Bolted steel & amber strobes'}
-];
-const buildingDefs=[
- {id:'hq',name:'Command HQ',x:0,y:0,type:'hq',cost:{cash:1200,steel:600,fuel:100},baseMight:250},
- {id:'barracks-enforcer',name:'Enforcer Barracks',x:-2,y:0,type:'barracks',cost:{cash:900,steel:500,fuel:100},baseMight:150},
- {id:'barracks-raider',name:'Raider Barracks',x:2,y:0,type:'barracks',cost:{cash:850,steel:550,fuel:160},baseMight:160},
- {id:'barracks-sniper',name:'Sniper Barracks',x:-3,y:2,type:'sniper',cost:{cash:1100,steel:600,fuel:220},baseMight:200},
- {id:'lab',name:'Research Lab',x:3,y:2,type:'lab',cost:{cash:1400,steel:700,fuel:300},baseMight:180},
- {id:'forge',name:'Forge / Refinery',x:-1,y:-2,type:'forge',cost:{cash:900,steel:800,fuel:120},baseMight:140},
- {id:'hospital',name:'Hospital / Repair Bay',x:1,y:-2,type:'hospital',cost:{cash:1300,steel:450,fuel:180},baseMight:120},
- {id:'vault',name:'Cash Vault',x:-3,y:-1,type:'vault',cost:{cash:1000,steel:900,fuel:50},baseMight:100},
- {id:'foundry',name:'Steel Foundry',x:3,y:-1,type:'foundry',cost:{cash:800,steel:1000,fuel:180},baseMight:130},
- {id:'pump',name:'Fuel Pump',x:0,y:3,type:'pump',cost:{cash:900,steel:650,fuel:250},baseMight:130},
- {id:'wall-n',name:'Perimeter Wall',x:-4,y:1,type:'wall',cost:{cash:300,steel:500,fuel:20},baseMight:30},
- {id:'wall-s',name:'Perimeter Wall',x:4,y:1,type:'wall',cost:{cash:300,steel:500,fuel:20},baseMight:30}
-];
-const troopClasses={
- enforcer:{name:'Enforcers',role:'Infantry / Frontline'},
- outrider:{name:'Outriders',role:'Riders / Fast flankers'},
- gunner:{name:'Gunners',role:'Ranged / DPS'}
-};
-const troopDefs=[];
-for(const cls of Object.keys(troopClasses))for(let tier=1;tier<=6;tier++){
- const base=cls==='enforcer'?{atk:18,def:24,hp:80,load:2}:cls==='outrider'?{atk:22,def:15,hp:65,load:3}:{atk:30,def:10,hp:55,load:2};
- const mult=Math.pow(1.55,tier-1);
- troopDefs.push({key:cls+'-'+tier,classId:cls,tier,atk:Math.round(base.atk*mult),def:Math.round(base.def*mult),hp:Math.round(base.hp*mult),load:base.load,tierCost:{cash:Math.round((cls==='gunner'?130:100)*tier*1.3),steel:Math.round((cls==='outrider'?55:45)*tier*1.25),fuel:Math.round((cls==='gunner'?35:25)*tier)},time:30+tier*18});
-}
-const techDefs={
- riderAtk:{name:'Rider ATK',branch:'Military',max:10,cost:{cash:800,steel:400,fuel:100},time:120,desc:'+5% Outrider ATK/level'},
- riderDef:{name:'Rider DEF',branch:'Military',max:10,cost:{cash:800,steel:500,fuel:80},time:120,desc:'+5% Outrider DEF/level'},
- riderHp:{name:'Rider HP',branch:'Military',max:10,cost:{cash:700,steel:350,fuel:100},time:120,desc:'+5% Outrider HP/level'},
- marchSpeed:{name:'March Speed',branch:'Military',max:10,cost:{cash:900,steel:300,fuel:150},time:150,desc:'+3% march speed/level'},
- trainingSpeed:{name:'Troop Training Speed',branch:'Military',max:10,cost:{cash:900,steel:600,fuel:120},time:180,desc:'+5% training speed/level'},
- militaryT2:{name:'T2 Unlock',branch:'Military',max:1,cost:{cash:1200,steel:800,fuel:200},time:180,desc:'Unlocks T2 troops'},
- militaryT3:{name:'T3 Unlock',branch:'Military',max:1,cost:{cash:2400,steel:1600,fuel:400},time:300,desc:'Unlocks T3 troops'},
- militaryT4:{name:'T4 Unlock',branch:'Military',max:1,cost:{cash:4800,steel:3200,fuel:800},time:420,desc:'Unlocks T4 troops'},
- militaryT5:{name:'T5 Unlock',branch:'Military',max:1,cost:{cash:9600,steel:6400,fuel:1600},time:600,desc:'Unlocks T5 troops'},
- militaryT6:{name:'T6 Unlock',branch:'Military',max:1,cost:{cash:19200,steel:12800,fuel:3200},time:900,desc:'Unlocks T6 troops'},
- cashOutput:{name:'Cash Output',branch:'Economy',max:10,cost:{cash:500,steel:300,fuel:50},time:120,desc:'+10% Cash production/level'},
- steelOutput:{name:'Steel Output',branch:'Economy',max:10,cost:{cash:500,steel:250,fuel:80},time:120,desc:'+10% Steel production/level'},
- fuelOutput:{name:'Fuel Output',branch:'Economy',max:10,cost:{cash:500,steel:250,fuel:80},time:120,desc:'+10% Fuel production/level'},
- constructionSpeed:{name:'Construction Speed',branch:'Economy',max:10,cost:{cash:1000,steel:500,fuel:150},time:180,desc:'+5% build speed/level'},
- researchSpeed:{name:'Research Speed',branch:'Economy',max:10,cost:{cash:1000,steel:700,fuel:150},time:180,desc:'+5% research speed/level'}
-};
-const commanderDefs=[
- {id:'varga',name:'Varga Kade',rarity:'Legendary',classId:'enforcer',role:'Siege Anchor',bonus:{atk:8,def:18,hp:12,dmgRed:4,march:0}},
- {id:'mara',name:'Mara Flint',rarity:'Epic',classId:'enforcer',role:'Shockline Captain',bonus:{atk:14,def:8,hp:8,dmgRed:2,march:2}},
- {id:'rook',name:'Rook Cycler',rarity:'Legendary',classId:'outrider',role:'Blade Cavalier',bonus:{atk:18,def:6,hp:10,dmgRed:0,march:8}},
- {id:'sable',name:'Sable Vex',rarity:'Epic',classId:'outrider',role:'Flanker Corsair',bonus:{atk:12,def:10,hp:6,dmgRed:3,march:5}},
- {id:'ix',name:'IX-Null',rarity:'Legendary',classId:'gunner',role:'Railgun Oracle',bonus:{atk:22,def:2,hp:5,dmgRed:1,march:0}},
- {id:'cass',name:'Cass Meridian',rarity:'Epic',classId:'gunner',role:'Longshot Duchess',bonus:{atk:16,def:5,hp:9,dmgRed:2,march:3}}
-];
-const gearDefs=[
- {slot:'weapon',name:'Pulse Weapon',base:{atk:12}},
- {slot:'vest',name:'Reactive Vest',base:{def:14}},
- {slot:'boots',name:'Vector Boots',base:{march:6}},
- {slot:'accessory',name:'Aegis Matrix',base:{dmgRed:5}}
-];
-const rigDefs=[
- {id:'manticore',name:'Manticore-09',primary:'Front',buff:{skillDmg:12,atk:0,dmgRed:0}},
- {id:'bastion',name:'Bastion-Chassis',primary:'Support',buff:{skillDmg:0,atk:6,dmgRed:8}}
-];
-const worldTargets=[
- {id:'base',zone:1,type:'base',name:'Player Compound',x:110,y:290,level:1,might:0,garrison:0,rewards:'Home'},
- {id:'cash1',zone:1,type:'node',name:'Cash Scrapyard',x:230,y:220,level:1,might:180,garrison:120,rewards:'Cash'},
- {id:'steel1',zone:1,type:'node',name:'Steel Salvage',x:330,y:300,level:2,might:320,garrison:220,rewards:'Steel'},
- {id:'fuel1',zone:1,type:'node',name:'Fuel Pit',x:170,y:390,level:3,might:520,garrison:360,rewards:'Fuel'},
- {id:'boss1',zone:1,type:'boss',name:'Ash Hivemind',x:390,y:180,level:3,might:800,garrison:650,rewards:'EXP / Fragments'},
- {id:'rival1',zone:1,type:'base',name:'Cinderjack Outpost',x:470,y:360,level:2,might:650,garrison:500,rewards:'Scrap / Steel'},
- {id:'gate1',zone:1,type:'gate',name:'Gate 1: Cinder Checkpoint',x:560,y:270,level:4,might:2600,garrison:2100,rewards:'Zone 2'},
- {id:'cash4',zone:2,type:'node',name:'Industrial Cashworks',x:730,y:190,level:4,might:2200,garrison:1800,rewards:'Cash'},
- {id:'steel5',zone:2,type:'node',name:'Ordnance Foundry',x:850,y:300,level:5,might:3400,garrison:2800,rewards:'Steel'},
- {id:'fuel4',zone:2,type:'node',name:'Refinery Reservoir',x:690,y:390,level:4,might:2600,garrison:2100,rewards:'Fuel'},
- {id:'boss5',zone:2,type:'boss',name:'Rivet Colossus',x:940,y:180,level:5,might:5200,garrison:4200,rewards:'EXP / Fragments'},
- {id:'rival2',zone:2,type:'base',name:'Vanta Rival Base',x:990,y:390,level:5,might:4800,garrison:3900,rewards:'Scrap / Gear'},
- {id:'gate2',zone:2,type:'gate',name:'Gate 2: Capital Ring',x:1080,y:270,level:6,might:9000,garrison:7500,rewards:'Zone 3'},
- {id:'cash6',zone:3,type:'node',name:'Citadel Treasury',x:1250,y:190,level:6,might:7800,garrison:6200,rewards:'Cash'},
- {id:'steel6',zone:3,type:'node',name:'Capital Foundry',x:1370,y:330,level:6,might:8200,garrison:6800,rewards:'Steel'},
- {id:'boss6',zone:3,type:'boss',name:'Apex Hivemind',x:1280,y:410,level:7,might:12000,garrison:9800,rewards:'Elite Loot'},
- {id:'citadel',zone:3,type:'citadel',name:'Central Citadel',x:1450,y:220,level:8,might:18000,garrison:15000,rewards:'Capital'}
-];
-const defaults={
- version:1,lastTimestamp:Date.now(),
- resources:{cash:5000,steel:3200,fuel:1200,gems:500,tokens:5,sp5:8,sp15:5,sp60:3,scrap:500,fragments:50,heroExp:0},
- skins:{unlocked:['concrete'],current:'concrete'},
- buildings:{},queues:[{id:1,unlocked:true,tasks:[]},{id:2,unlocked:false,tasks:[]}],
- troops:{healthy:{},wounded:{}},training:[],healing:[],research:[],
- tech:{},commanders:{},gear:{},rigs:{activePrimary:null,activeSecondary:null},
- world:{gates:{gate1:false,gate2:false},defeatedBases:[],activeMarches:[],reports:[],view:'compound',panX:0,panY:0},
- alliance:{joined:false,name:'',tag:'',color:'#37e9ff',coins:250,members:[{name:'Kestrel-7',tag:'NOVA',might:4200},{name:'Vanta Hex',tag:'IRON',might:6100},{name:'Morrow',tag:'RUST',might:3800}],helpRequests:[],tech:{march:0,gather:0,troopAtk:0,troopDef:0},donateCooldown:0},
- rallies:[],
- events:{index:0,startedAt:0,points:0,claimed:[]},
- settings:{sound:true}
-};
-for(const b of buildingDefs) defaults.buildings[b.id]={level:1,hits:0};
-defaults.buildings.hq.level=1;
-for(const cls of ['enforcer','outrider','gunner']) for(let tier=1;tier<=6;tier++){defaults.troops.healthy[cls+'-'+tier]=0;defaults.troops.wounded[cls+'-'+tier]=0}
-for(const id of ['riderAtk','riderDef','riderHp','marchSpeed','trainingSpeed','militaryT2','militaryT3','militaryT4','militaryT5','militaryT6','cashOutput','steelOutput','fuelOutput','constructionSpeed','researchSpeed']) defaults.tech[id]={level:0};
-for(const c of commanderDefs)defaults.commanders[c.id]={level:1,exp:0,skills:[0,0,0,0],awakening:false};
-for(const g of gearDefs)defaults.gear[g.slot]={enhance:0,roll:{type:'atk',value:0}};
-for(const r of rigDefs)defaults.rigs[r.id]={level:1};
+  <div id="toast" class="toast"></div>
 
-function clone(o){return JSON.parse(JSON.stringify(o))}
-function mergeSave(base, saved){
- const out=clone(base);
- if(!saved||typeof saved!=='object') return out;
- for(const k of ['version','lastTimestamp']) if(saved[k]!=null) out[k]=saved[k];
- out.resources={...base.resources,...(saved.resources||{})};
- out.skins={...base.skins,...(saved.skins||{})};
- if(!Array.isArray(out.skins.unlocked)||!out.skins.unlocked.length) out.skins.unlocked=['concrete'];
- if(!skinDefs.some(s=>s.id===out.skins.current)) out.skins.current='concrete';
- for(const b of buildingDefs) out.buildings[b.id]={...(base.buildings[b.id]||{level:1,hits:0}),...((saved.buildings&&saved.buildings[b.id])||{})};
- out.queues=base.queues.map((q,i)=>{const s=saved.queues&&saved.queues[i];return s?{...q,...s,tasks:Array.isArray(s.tasks)?s.tasks:[]}:clone(q)});
- if(!out.queues[1]) out.queues[1]=clone(base.queues[1]);
- out.troops=clone(base.troops);
- if(saved.troops&&typeof saved.troops==='object'){
-  for(const cls of ['enforcer','outrider','gunner'])for(let tier=1;tier<=6;tier++){const key=cls+'-'+tier;out.troops.healthy[key]=+(saved.troops.healthy&&saved.troops.healthy[key]||0);out.troops.wounded[key]=+(saved.troops.wounded&&saved.troops.wounded[key]||0)}
- }
- out.training=Array.isArray(saved.training)?saved.training:[];
- out.healing=Array.isArray(saved.healing)?saved.healing:[];
- out.research=Array.isArray(saved.research)?saved.research:[];
- out.tech=clone(base.tech);if(saved.tech&&typeof saved.tech==='object')for(const id of Object.keys(out.tech))out.tech[id]={level:+(saved.tech[id]?.level||0)};
- out.commanders=clone(base.commanders);if(saved.commanders&&typeof saved.commanders==='object')for(const c of commanderDefs){const s=saved.commanders[c.id];out.commanders[c.id]={...base.commanders[c.id],...(s||{}),skills:Array.isArray(s?.skills)?s.skills.map(x=>+x||0):[0,0,0,0]}}
- out.pair={lead:saved.pair?.lead||commanderDefs[0].id,assistant:saved.pair?.assistant||commanderDefs[1].id};
- out.gear=clone(base.gear);if(saved.gear&&typeof saved.gear==='object')for(const g of gearDefs){const s=saved.gear[g.slot];out.gear[g.slot]={...base.gear[g.slot],...(s||{}),roll:{...base.gear[g.slot].roll,...(s?.roll||{})}}}
- out.rigs={...clone(base.rigs),...(saved.rigs||{})};for(const r of rigDefs)out.rigs[r.id]={...(base.rigs[r.id]||{level:1}),...(saved.rigs?.[r.id]||{})};
- out.world={...clone(base.world),...(saved.world||{})};out.world.gates={...base.world.gates,...(saved.world?.gates||{})};out.world.defeatedBases=Array.isArray(saved.world?.defeatedBases)?saved.world.defeatedBases:[];out.world.activeMarches=Array.isArray(saved.world?.activeMarches)?saved.world.activeMarches:[];out.world.reports=Array.isArray(saved.world?.reports)?saved.world.reports:[];
- out.alliance={...clone(base.alliance),...(saved.alliance||{})};out.alliance.members=Array.isArray(saved.alliance?.members)?saved.alliance.members:clone(base.alliance.members);out.alliance.helpRequests=Array.isArray(saved.alliance?.helpRequests)?saved.alliance.helpRequests:[];out.alliance.tech={...base.alliance.tech,...(saved.alliance?.tech||{})};
- out.rallies=Array.isArray(saved.rallies)?saved.rallies:[];
- out.events={...clone(base.events),...(saved.events||{})};out.events.claimed=Array.isArray(saved.events?.claimed)?saved.events.claimed:[];
- out.settings={...base.settings,...(saved.settings||{})};
- return out;
-}
-let GAME_STATE=defaults;
-try{GAME_STATE=mergeSave(defaults,JSON.parse(localStorage.getItem(SAVE_KEY)||'null'))}catch(e){}
+  <div id="viewport">
+    <canvas id="grid-canvas" aria-hidden="true"></canvas>
+    <div id="world-map">
 
-function save(){GAME_STATE.lastTimestamp=Date.now();localStorage.setItem(SAVE_KEY,JSON.stringify(GAME_STATE))}
-function productionRates(){
- let cash=16,steel=7,fuel=3;
- for(const b of buildingDefs){
-  const lvl=GAME_STATE.buildings[b.id]?.level||1;
-  if(['vault','hq'].includes(b.type)) cash+=b.type==='vault'?lvl*5:lvl*2;
-  if(['foundry','forge'].includes(b.type)) steel+=b.type==='foundry'?lvl*3:lvl*2;
-  if(['pump','forge'].includes(b.type)) fuel+=b.type==='pump'?lvl*2:lvl;
- }
- const cashBonus=1+(GAME_STATE.tech.cashOutput?.level||0)*.1;
- const steelBonus=1+(GAME_STATE.tech.steelOutput?.level||0)*.1;
- const fuelBonus=1+(GAME_STATE.tech.fuelOutput?.level||0)*.1;
- return {cash:cash*cashBonus,steel:steel*steelBonus,fuel:fuel*fuelBonus};
-}
-function offlineTick(){
- const now=Date.now(), elapsed=Math.max(0,Math.min(now-(GAME_STATE.lastTimestamp||now),12*3600e3));
- if(elapsed>5000){const r=productionRates(),hours=elapsed/3600e3;GAME_STATE.resources.cash+=Math.floor(r.cash*hours);GAME_STATE.resources.steel+=Math.floor(r.steel*hours);GAME_STATE.resources.fuel+=Math.floor(r.fuel*hours);toast(`Offline: +${Math.floor(r.cash*hours)} Cash, +${Math.floor(r.steel*hours)} Steel, +${Math.floor(r.fuel*hours)} Fuel`);}
- GAME_STATE.lastTimestamp=now;save();
-}
-offlineTick();
+      <div id="tower" class="map-entity footprint-3x3"
+           data-col="0" data-row="0" data-footprint="3x3"
+           data-title="Syndicate Tower"
+           data-desc="Your citywide command stronghold. Collect tribute and coordinate turf wars across the district."
+           data-action="Collect Tribute (+$25,000)"
+           data-reward="25000">
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/syndicate_tower.png" alt="Syndicate Tower" /></div>
+        <div class="entity-label">Syndicate Tower</div>
+      </div>
 
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-let dpr=1,scale=1,origin={x:0,y:0},hoverId=null,audio=null;
-let worldMode=false,mapPan={x:0,y:0},mapPointers=new Map(),worldDrag=null;
-function ensureAudio(){if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)()}if(audio.state==='suspended')audio.resume()}
-function blip(freq=300,d=.06){if(!GAME_STATE.settings.sound)return;ensureAudio();const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(.025,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
-function toast(msg){const e=document.getElementById('toast');e.textContent=msg;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
-function resize(){dpr=Math.min(devicePixelRatio||1,2);const r=canvas.getBoundingClientRect();canvas.width=Math.floor(r.width*dpr);canvas.height=Math.floor(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.max(.62,Math.min(1.05,r.width/760));origin={x:r.width/2,y:Math.max(125,r.height*.30)}}
-window.addEventListener('resize',resize);resize();
+      <div id="base" class="map-entity footprint-3x3"
+           data-col="-3" data-row="0" data-footprint="3x3"
+           data-title="Safehouse HQ"
+           data-desc="Fortified safehouse and crew staging compound. Keeps your cash laundered and your hit squad ready."
+           data-action="Collect Stash (+$15,000)"
+           data-reward="15000">
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/player_base.png" alt="Safehouse HQ" /></div>
+        <div class="entity-label">Safehouse HQ</div>
+      </div>
 
-function iso(x,y){return{x:origin.x+(x-y)*52*scale,y:origin.y+(x+y)*26*scale}}
-function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
-function palette(){
- const s=GAME_STATE.skins.current;
- if(s==='neon')return{wall:'#17344a',side:'#11202f',roof:'#1dd8ea',trim:'#ff3dbd',glow:'#36efff',dark:'#070b14'};
- if(s==='gold')return{wall:'#242326',side:'#151416',roof:'#08090a',trim:'#d6aa46',glow:'#ffd66b',dark:'#050505'};
- if(s==='fortress')return{wall:'#596069',side:'#343941',roof:'#69717a',trim:'#e89b35',glow:'#ffad32',dark:'#15181c'};
- return{wall:'#697179',side:'#414850',roof:'#879097',trim:'#67a8b7',glow:'#67ddec',dark:'#252a2f'};
-}
-function diamond(x,y,w,h){poly([{x:x,y:y-h},{x:x+w,y:y},{x:x,y:y+h},{x:x-w,y:y}], '#203038','#54808b')}
-function drawBuilding(b){
- const p=iso(b.x,b.y),x=p.x,y=p.y,s=1*scale,lvl=GAME_STATE.buildings[b.id]?.level||1;
- const w=(b.type==='wall'?48:40)*s,h=(b.type==='wall'?18:31)*s, pal=palette();
- ctx.save();ctx.translate(x,y);
- const activeQueue=GAME_STATE.queues.some(q=>q.tasks.some(t=>t.buildingId===b.id));
- if(activeQueue){ctx.shadowBlur=18;ctx.shadowColor=pal.glow}
- ctx.globalAlpha=.32;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(10*s,15*s,55*s,17*s,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
- ctx.shadowBlur=0;
- if(b.type==='wall'){
-  poly([{x:-50*s,y:3*s},{x:0,y:-22*s},{x:50*s,y:3*s},{x:0,y:28*s}],pal.side,'#080b0d');
-  poly([{x:-50*s,y:-8*s},{x:0,y:-33*s},{x:50*s,y:-8*s},{x:0,y:17*s}],pal.wall,pal.trim);
-  for(let i=-2;i<=2;i++)poly([{x:i*18*s,y:-14*s+Math.abs(i)*4*s},{x:i*18*s+8*s,y:-18*s+Math.abs(i)*4*s},{x:i*18*s+8*s,y:-4*s+Math.abs(i)*4*s},{x:i*18*s,y:0+Math.abs(i)*4*s}],pal.trim);
- }else{
-  const left=[{x:-w,y:-h*.12},{x:0,y:h*.38},{x:0,y:h*.38+38*s},{x:-w,y:38*s-h*.12}],right=[{x:w,y:-h*.12},{x:0,y:h*.38},{x:0,y:h*.38+38*s},{x:w,y:38*s-h*.12}];
-  poly(left,pal.side,'#090c10');poly(right,pal.wall,'#090c10');
-  poly([{x:-w,y:-h*.12},{x:0,y:-h*.62},{x:w,y:-h*.12},{x:0,y:h*.38}],pal.roof,pal.trim);
-  ctx.strokeStyle=pal.trim;ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(-w,-h*.12);ctx.lineTo(0,h*.38);ctx.lineTo(w,-h*.12);ctx.stroke();
-  drawDetails(b,pal,w,h,s);
- }
- poly([{x:-18*s,y:18*s},{x:18*s,y:18*s},{x:18*s,y:29*s},{x:-18*s,y:29*s}],pal.dark,pal.trim);
- ctx.fillStyle='#dcecf0';ctx.font=`bold ${10*s}px monospace`;ctx.textAlign='center';ctx.fillText('LV '+lvl,0,27*s);
- if(hoverId===b.id){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,18*s,58*s,25*s,0,0,Math.PI*2);ctx.stroke()}
- ctx.restore();
-}
-function drawDetails(b,pal,w,h,s){
- if(b.type==='hq'){
-  poly([{x:-14*s,y:-h*.55},{x:14*s,y:-h*.55},{x:14*s,y:-h*.85},{x:-14*s,y:-h*.85}],pal.wall,pal.trim);
-  ctx.fillStyle=pal.glow;ctx.fillRect(-3*s,-h*.73,6*s,18*s);
- }else if(b.type==='barracks'||b.type==='sniper'){
-  ctx.fillStyle='#111820';ctx.fillRect(-w*.55,h*.05,w*.18,22*s);ctx.fillRect(w*.37,h*.05,w*.18,22*s);
-  ctx.fillStyle=pal.glow;ctx.fillRect(-w*.50,h*.12,w*.08,3*s);ctx.fillRect(w*.42,h*.12,w*.08,3*s);
-  if(b.type==='sniper'){ctx.fillStyle=pal.trim;ctx.fillRect(-2*s,-h*.7,4*s,28*s)}
- }else if(b.type==='lab'||b.type==='forge'||b.type==='foundry'){
-  poly([{x:-w*.45,y:-h*.25},{x:-w*.25,y:-h*.55},{x:-w*.05,y:-h*.25}],pal.dark,pal.trim);
-  ctx.fillStyle=pal.glow;ctx.beginPath();ctx.arc(w*.25,-h*.18,5*s,0,Math.PI*2);ctx.fill();
- }else if(b.type==='hospital'){
-  ctx.fillStyle='#bde8ee';ctx.fillRect(-3*s,-h*.42,6*s,18*s);ctx.fillRect(-9*s,-h*.33,18*s,6*s);
- }else if(b.type==='vault'){
-  ctx.fillStyle=pal.dark;ctx.fillRect(-13*s,-h*.15,26*s,21*s);ctx.strokeStyle=pal.trim;ctx.strokeRect(-13*s,-h*.15,26*s,21*s);
- }else if(b.type==='pump'){
-   ctx.fillStyle=pal.dark;ctx.fillRect(-12*s,-h*.25,24*s,24*s);ctx.strokeStyle=pal.trim;ctx.strokeRect(-12*s,-h*.25,24*s,24*s);
- }else{
-  ctx.fillStyle=pal.glow;ctx.fillRect(-w*.35,h*.05,w*.15,5*s);
- }
-}
-// isometric compound ground
-function draw(){
- ctx.clearRect(0,0,canvas.width/dpr,canvas.height/dpr);
- if(worldMode){drawWorldMap();requestAnimationFrame(draw);return}
- const w=canvas.width/dpr,h=canvas.height/dpr;
- ctx.fillStyle='#071014';ctx.fillRect(0,0,w,h);
- const p=palette();
- ctx.save();ctx.globalAlpha=.18;ctx.fillStyle=p.glow;for(let i=0;i<18;i++){ctx.fillRect((i*97+12)%w,(i*53+20)%h,1,1)}ctx.restore();
- const c=iso(0,0);ctx.save();ctx.translate(c.x,c.y);ctx.rotate(0);
- poly([{x:-310*scale,y:-20*scale},{x:0,y:-180*scale},{x:310*scale,y:-20*scale},{x:0,y:140*scale}],'#26343a','#5a7a80');
- for(let i=-5;i<=5;i++){ctx.beginPath();ctx.moveTo(i*52*scale,-155*scale+Math.abs(i)*26*scale);ctx.lineTo(i*52*scale,140*scale-Math.abs(i)*26*scale);ctx.strokeStyle='#ffffff08';ctx.stroke()}
- ctx.restore();
- const sorted=[...buildingDefs].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
- for(const b of sorted)drawBuilding(b);
- if(GAME_STATE.skins.current==='neon'){
-  ctx.strokeStyle='#ff3bbd55';ctx.lineWidth=1;
-  for(let i=0;i<12;i++){const x=(i*137+performance.now()/35)%w,y=(i*71+performance.now()/55)%h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-8,y+22);ctx.stroke()}
- }
- if(GAME_STATE.skins.current==='fortress'){
-  ctx.fillStyle=((Math.floor(performance.now()/350)%2)?'#ffc34a':'#7a4317');ctx.globalAlpha=.45;
-  ctx.beginPath();ctx.arc(w*.12,h*.75,3,0,Math.PI*2);ctx.arc(w*.88,h*.75,3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
- }
- requestAnimationFrame(draw);
-}
+      <div id="casino" class="map-entity footprint-2x2"
+           data-col="3" data-row="0" data-footprint="2x2"
+           data-title="Underground Casino"
+           data-desc="High-stakes backroom tables and neon-lit vault. Generates steady street cash."
+           data-action="Skim Vault (+$20,000)"
+           data-reward="20000">
+        <div class="entity-shadow"></div>
+        <div class="casino-backing-patch"></div>
+        <div class="casino-grate-patch"></div>
+        <div class="entity-art-wrap"><img src="assets/underground_casino.png" alt="Underground Casino" /></div>
+        <div class="entity-label">Underground Casino</div>
+      </div>
 
-function zoneUnlocked(zone){return zone===1||zone===2&&GAME_STATE.world.gates.gate1||zone===3&&GAME_STATE.world.gates.gate2}
-function mapPoint(t){return{x:t.x+mapPan.x,y:t.y*0.72+70+mapPan.y}}
-function drawWorldMap(){
- const w=canvas.width/dpr,h=canvas.height/dpr;ctx.fillStyle='#071015';ctx.fillRect(0,0,w,h);
- ctx.strokeStyle='#183743';ctx.lineWidth=1;for(let x=-((mapPan.x%70)+70)%70;x<w;x+=70){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=-((mapPan.y%70)+70)%70;y<h;y+=70){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
- const zones=[{x:0,w:600,name:'ZONE 1 · OUTER BADLANDS',un:zoneUnlocked(1)},{x:600,w:520,name:'ZONE 2 · INDUSTRIAL',un:zoneUnlocked(2)},{x:1120,w:430,name:'ZONE 3 · CENTRAL CAPITAL',un:zoneUnlocked(3)}];
- for(const z of zones){ctx.fillStyle=z.un?'#10252b':'#17121a';ctx.fillRect(z.x+mapPan.x,45+mapPan.y,z.w,h);ctx.fillStyle=z.un?'#37e9ff':'#9e5268';ctx.font='bold 13px monospace';ctx.fillText(z.name,z.x+18+mapPan.x,68+mapPan.y)}
- for(const t of worldTargets){if(t.type==='base'&&t.id==='base')continue;const p=mapPoint(t),un=t.zone===1||zoneUnlocked(t.zone),gate=t.type==='gate'&&(t.id==='gate1'&&!GAME_STATE.world.gates.gate1||t.id==='gate2'&&!GAME_STATE.world.gates.gate2);ctx.globalAlpha=un?1:.28;ctx.fillStyle=gate?'#d6a84b':t.type==='base'||t.type==='citadel'?'#b84a61':t.type==='boss'?'#b34bd3':'#4baab3';ctx.beginPath();ctx.arc(p.x,p.y,gate?16:12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#eaffff';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText(t.name,p.x,p.y-18);ctx.textAlign='left';ctx.globalAlpha=1}
- const base=worldTargets[0],bp=mapPoint(base);ctx.fillStyle='#37e9ff';ctx.beginPath();ctx.arc(bp.x,bp.y,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='9px monospace';ctx.fillText('PLAYER BASE',bp.x-32,bp.y-20);
- for(const m of GAME_STATE.world.activeMarches){const target=worldTargets.find(t=>t.id===m.target),tp=target&&mapPoint(target);if(!tp)continue;const progress=Math.min(1,Math.max(0,(Date.now()-m.startedAt)/(m.endsAt-m.startedAt))),p={x:bp.x+(tp.x-bp.x)*progress,y:bp.y+(tp.y-bp.y)*progress};ctx.strokeStyle='#ffc34a';ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(bp.x,bp.y);ctx.lineTo(tp.x,tp.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill()}
- syncMapNodes();
-}
-requestAnimationFrame(draw);
+      <div id="chopshop" class="map-entity footprint-2x2"
+           data-col="0" data-row="5" data-footprint="2x2"
+           data-title="Chop Shop"
+           data-desc="Strips hot rides and outfits armored vans for your next street hit."
+           data-action="Sell Parts (+$12,000)"
+           data-reward="12000">
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/chop_shop.png" alt="Chop Shop" /></div>
+        <div class="entity-label">Chop Shop</div>
+      </div>
 
-function hitTest(mx,my){
- let found=null,best=1e9;
- for(const b of buildingDefs){const p=iso(b.x,b.y);const d=Math.hypot(mx-p.x,my-p.y);if(d<75*scale&&d<best){best=d;found=b}}
- return found;
-}
-canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect(),h=hitTest(e.clientX-r.left,e.clientY-r.top);hoverId=h?h.id:null});
-canvas.addEventListener('pointerleave',()=>hoverId=null);
-canvas.addEventListener('pointerdown',e=>{if(e.target.closest?.('.map-node'))return;if(worldMode)worldDrag={x:e.clientX,y:e.clientY,panX:mapPan.x,panY:mapPan.y,dragging:false}});
-canvas.addEventListener('pointermove',e=>{
- if(worldMode&&worldDrag){
-  const dx=e.clientX-worldDrag.x,dy=e.clientY-worldDrag.y;
-  if(Math.hypot(dx,dy)>=8)worldDrag.dragging=true;
-  if(worldDrag.dragging){mapPan.x=worldDrag.panX+(e.clientX-worldDrag.x);mapPan.y=worldDrag.panY+(e.clientY-worldDrag.y);mapPan.x=Math.max(-1100,Math.min(300,mapPan.x));mapPan.y=Math.max(-260,Math.min(180,mapPan.y))}
- }else{
-  const r=canvas.getBoundingClientRect(),h=hitTest(e.clientX-r.left,e.clientY-r.top);hoverId=h?h.id:null;
- }
-});
-canvas.addEventListener('pointerleave',()=>{hoverId=null;if(worldDrag&&!worldDrag.dragging)worldDrag=null});
-canvas.addEventListener('pointerup',e=>{if(worldMode){const dragged=worldDrag?.dragging||false;worldDrag=null;if(!dragged)worldHitTest(e);return}ensureAudio();blip(220,.04);const r=canvas.getBoundingClientRect(),b=hitTest(e.clientX-r.left,e.clientY-r.top);if(b)openBuilding(b)});
-canvas.addEventListener('pointercancel',()=>worldDrag=null);
+      <div id="squad" class="map-entity footprint-1x1"
+           data-col="-3" data-row="3" data-footprint="1x1"
+           data-title="Hit Squad"
+           data-desc="Enforcers armed and ready to intercept rivals or hit the Armored Convoy."
+           data-action="Deploy Patrol (+10 Influence)"
+           data-reward="0"
+           data-inf="10">
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/hit_squad.png" alt="Hit Squad" /></div>
+        <div class="entity-label">Hit Squad</div>
+      </div>
 
-function worldCanvasPoint(event){
- const rect=canvas.getBoundingClientRect();
- const cssX=(event.clientX-rect.left)*(rect.width?canvas.clientWidth/rect.width:1);
- const cssY=(event.clientY-rect.top)*(rect.height?canvas.clientHeight/rect.height:1);
- const logicalWidth=canvas.width/dpr,logicalHeight=canvas.height/dpr;
- return{x:cssX*(rect.width?logicalWidth/rect.width:1),y:cssY*(rect.height?logicalHeight/rect.height:1)};
-}
-function worldHitTest(event){const point=worldCanvasPoint(event);let best=34,t=null;for(const target of worldTargets){if(target.type==='base'&&target.id==='base')continue;const p=mapPoint(target),d=Math.hypot(point.x-p.x,point.y-p.y);if(d<best){best=d;t=target}}if(t)openWorldTarget(t)}
+      <div id="convoy" class="map-entity footprint-1x1"
+           data-col="5" data-row="4" data-footprint="1x1"
+           data-title="Armored Convoy"
+           data-desc="Bank cash transport rolling through the district. Intercept it before it clears the bridge."
+           data-action="Hit Convoy (+$50,000)"
+           data-reward="50000"
+           data-heat="10">
+        <div class="convoy-badge">HEIST TARGET</div>
+        <div class="entity-shadow"></div>
+        <div class="entity-art-wrap"><img src="assets/armoured_convoy.png" alt="Armored Convoy" /></div>
+        <div class="entity-label">Armored Convoy</div>
+      </div>
 
-function fmt(n){return Math.max(0,Math.floor(n)).toLocaleString()}
-function resourcesHTML(){
- const r=GAME_STATE.resources;
- return `<div class="res">CASH<b>${fmt(r.cash)}</b></div><div class="res">STEEL<b>${fmt(r.steel)}</b></div><div class="res">FUEL<b>${fmt(r.fuel)}</b></div><div class="res">SCRAP<b>${fmt(r.scrap)}</b></div><div class="res">GEMS<b>${fmt(r.gems)}</b></div><div class="res">FRAGMENTS<b>${fmt(r.fragments)}</b></div><div class="res">HERO EXP<b>${fmt(r.heroExp)}</b></div><div class="res">5m SU<b>${r.sp5}</b></div><div class="res">15m SU<b>${r.sp15}</b></div><div class="res">1h SU<b>${r.sp60}</b></div>`;
-}
-function renderResources(){document.getElementById('resources').innerHTML=resourcesHTML()}
-renderResources();
+    </div>
+  </div>
 
-function upgradeCost(b){
- const lvl=GAME_STATE.buildings[b.id].level;
- const mult=1+ (lvl-1)*.28;
- return {cash:Math.floor(b.cost.cash*mult),steel:Math.floor(b.cost.steel*mult),fuel:Math.floor(b.cost.fuel*mult)};
-}
-function upgradeTime(b){const base=60+((GAME_STATE.buildings[b.id].level-1)*35)+(buildingDefs.indexOf(b)%4)*20;const speed=1-(GAME_STATE.tech.constructionSpeed?.level||0)*.05;return Math.max(10,Math.round(base*Math.max(.5,speed)))}
-function affordable(cost){const r=GAME_STATE.resources;return r.cash>=cost.cash&&r.steel>=cost.steel&&r.fuel>=cost.fuel}
-function deduct(cost){const r=GAME_STATE.resources;r.cash-=cost.cash;r.steel-=cost.steel;r.fuel-=cost.fuel}
-function formatTime(s){if(s<=0)return 'READY';const m=Math.floor(s/60),sec=s%60;return `${m}:${String(sec).padStart(2,'0')}`}
-function openBuilding(b){
- const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim');
- sheet.classList.add('open');scrim.classList.add('open');
- if(b.type==='barracks'||b.type==='sniper'){renderTraining(b);return}
- if(b.type==='hospital'){renderHealing(b);return}
- if(b.type==='lab'){renderTech(b);return}
- renderBuildingSheet(b);
-}
-function closeSheet(){document.getElementById('sheet').classList.remove('open');document.getElementById('scrim').classList.remove('open')}
-document.getElementById('scrim').onclick=closeSheet;
-document.getElementById('navBase').onclick=closeSheet;
-document.getElementById('navQueues').onclick=()=>openQueues();
-document.getElementById('navArmy').onclick=()=>renderArmy();
-document.getElementById('navHeroes').onclick=()=>renderHeroes();
-document.getElementById('navGear').onclick=()=>renderGear();
-document.getElementById('navRigs').onclick=()=>renderRigs();
-document.getElementById('navAlliance').onclick=()=>renderAlliance();
-document.getElementById('navEvents').onclick=()=>renderEvents();
-document.getElementById('navWorld').onclick=()=>toggleWorld();
-document.getElementById('navBase').onclick=()=>{worldMode=false;GAME_STATE.world.view='compound';closeSheet();removeWorldUI();save()};
-function removeWorldUI(){document.querySelector('.world-toolbar')?.remove();document.querySelector('.world-jumps')?.remove();document.querySelector('.map-status')?.remove();document.querySelectorAll('.map-node,.map-node-label').forEach(el=>el.remove())}
-function toggleWorld(){worldMode=!worldMode;GAME_STATE.world.view=worldMode?'world':'compound';save();if(worldMode){renderWorldToolbar()}else{closeSheet();removeWorldUI()}}
-function renderWorldToolbar(){
- removeWorldUI();
- const bar=document.createElement('div');bar.className='world-toolbar';bar.innerHTML='<button id="worldReports">REPORTS</button><button id="worldCompound">COMPOUND</button>';canvasWrap=document.getElementById('canvasWrap');canvasWrap.appendChild(bar);
- const jumps=document.createElement('div');jumps.className='world-jumps';jumps.innerHTML='<button data-zone-jump="1">Zone 1</button><span>|</span><button data-zone-jump="2">Zone 2</button><span>|</span><button data-zone-jump="3">Zone 3</button>';canvasWrap.appendChild(jumps);
- const status=document.createElement('div');status.className='map-status';status.textContent='DRAG TO PAN · TAP TARGET';canvasWrap.appendChild(status);
- bar.querySelector('#worldReports').onclick=renderReports;bar.querySelector('#worldCompound').onclick=()=>toggleWorld();
- jumps.querySelectorAll('[data-zone-jump]').forEach(b=>b.onclick=()=>jumpToZone(+b.dataset.zoneJump));
- createMapNodes();
-}
-function jumpToZone(zone){const w=canvas.width/dpr,mapCenter=zone===1?300:zone===2?860:1285;mapPan.x=zone===1?0:Math.max(-1100,Math.min(300,w*.5-mapCenter));mapPan.y=0;toast(`Jumped to Zone ${zone}`)}
+  <div id="modal">
+    <div id="modal-title"></div>
+    <div id="modal-desc"></div>
+    <div class="modal-actions">
+      <button class="action-btn" id="modal-close">Close</button>
+      <button class="action-btn" id="modal-move">Move</button>
+      <button class="action-btn primary" id="modal-action"></button>
+    </div>
+  </div>
 
-function createMapNodes(){
- const wrap=document.getElementById('canvasWrap');
- for(const t of worldTargets){
-  if(t.type==='base'&&t.id==='base')continue;
-  const node=document.createElement('button');
-  node.className='map-node '+(t.type==='gate'?'gate ':t.type==='boss'?'boss ':'')+(zoneUnlocked(t.zone)?'':'locked');
-  node.dataset.target=t.id;node.dataset.mapNode=t.id;node.setAttribute('aria-label',t.name);node.title=t.name;
-  node.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const target=worldTargets.find(x=>x.id===e.currentTarget.dataset.target);if(target)openWorldTarget(target)});
-  node.addEventListener('pointerdown',e=>e.stopPropagation());
-  node.style.pointerEvents='auto';
-  wrap.appendChild(node);
-  const label=document.createElement('div');label.className='map-node-label';label.dataset.labelFor=t.id;label.textContent=t.name;wrap.appendChild(label);
- }
- syncMapNodes();
-}
-function syncMapNodes(){
- if(!worldMode)return;
- const rect=canvas.getBoundingClientRect(),logicalWidth=canvas.width/dpr,logicalHeight=canvas.height/dpr;
- for(const t of worldTargets){
-  if(t.type==='base'&&t.id==='base')continue;
-  const p=mapPoint(t),node=document.querySelector(`[data-map-node="${t.id}"]`),label=document.querySelector(`[data-label-for="${t.id}"]`);
-  const cssX=p.x*(rect.width/logicalWidth),cssY=p.y*(rect.height/logicalHeight);
-  if(node){node.style.left=cssX+'px';node.style.top=cssY+'px';node.classList.toggle('locked',!zoneUnlocked(t.zone))}
-  if(label){label.style.left=cssX+'px';label.style.top=cssY+'px'}
- }
-}
+  <div id="hud-bottom">
+    <button class="action-btn" id="base-view-toggle" type="button">BASE</button>
+    <div class="zoom-controls" aria-label="Map zoom controls">
+      <button class="action-btn" id="zoom-out" type="button">−</button>
+      <span id="zoom-value">55%</span>
+      <button class="action-btn" id="zoom-in" type="button">+</button>
+    </div>
+    <button class="action-btn" id="btn-center">Center Map</button>
+    <button class="action-btn primary" id="btn-heist">Locate Convoy</button>
+  </div>
 
-function renderBuildingSheet(b){
- document.getElementById('sheetContent').dataset.buildingId=b.id;
- const state=GAME_STATE.buildings[b.id],cost=upgradeCost(b),time=upgradeTime(b),might=b.baseMight*(state.level);
- document.getElementById('sheetContent').innerHTML=`<h2>${b.name}</h2><div class="muted">${b.type.toUpperCase()} · Level ${state.level}</div>
- <div class="stats"><div class="stat">MIGHT<br><b>${fmt(might)}</b></div><div class="stat">UPGRADE GAIN<br><b>+${b.baseMight}</b></div><div class="stat">TIME<br><b>${formatTime(time)}</b></div></div>
- <div class="queues">${GAME_STATE.queues.map(q=>`<div class="queue ${q.tasks.length?'active':''}">QUEUE ${q.id}<br>${q.tasks.length?q.tasks.map(t=>t.name).join(', '):'OPEN'} ${q.id===2&&!q.unlocked?'<button data-unlock-queue="2">UNLOCK · 350 GEMS</button>':''}</div>`).join('')}</div>
- <div class="actions">
- <button class="primary" data-action="upgrade" data-id="${b.id}">UPGRADE ${b.name}<span class="cost">${fmt(cost.cash)} Cash · ${fmt(cost.steel)} Steel · ${fmt(cost.fuel)} Fuel · ${formatTime(time)}</span></button>
- <button data-action="su" data-min="5" data-id="${b.id}">5m Speed-Up<span class="cost">${GAME_STATE.resources.sp5} available</span></button>
- <button data-action="su" data-min="15" data-id="${b.id}">15m Speed-Up<span class="cost">${GAME_STATE.resources.sp15} available</span></button>
- <button data-action="su" data-min="60" data-id="${b.id}">1h Speed-Up<span class="cost">${GAME_STATE.resources.sp60} available</span></button>
- <button data-action="skins" data-id="${b.id}" style="grid-column:1/-1">CHANGE SKIN</button>
- </div>`;
- bindSheet(b);
-}
-function bindSheet(b){
- document.querySelectorAll('[data-action]').forEach(el=>el.onclick=()=>{
-  if(el.dataset.action==='upgrade')upgrade(b);
-  if(el.dataset.action==='su')speedUp(b,+el.dataset.min);
-  if(el.dataset.action==='skins')renderSkins(b);
- });
- document.querySelectorAll('[data-unlock-queue]').forEach(el=>el.onclick=unlockQueue2);
- updateSheetTimer(b);
-}
-function updateSheetTimer(b){
- if(!b)return;
- const sheet=document.getElementById('sheetContent');
- const task=GAME_STATE.queues.flatMap(q=>q.tasks).find(t=>t.buildingId===b.id);
- const costEl=sheet.querySelector('[data-action="upgrade"] .cost');
- if(costEl){
-  const cost=upgradeCost(b);
-  costEl.textContent=task?`${fmt(cost.cash)} Cash · ${fmt(cost.steel)} Steel · ${fmt(cost.fuel)} Fuel · ACTIVE ${formatTime(Math.max(0,Math.ceil((task.endsAt-Date.now())/1000)))}`:`${fmt(cost.cash)} Cash · ${fmt(cost.steel)} Steel · ${fmt(cost.fuel)} Fuel · ${formatTime(upgradeTime(b))}`;
- }
-}
-function availableQueue(){
- for(let i=0;i<GAME_STATE.queues.length;i++){const q=GAME_STATE.queues[i];if((q.id===1||q.unlocked)&&q.tasks.length===0)return i}
- return -1;
-}
-function upgrade(b){
- if(GAME_STATE.buildings[b.id].level>=25&&b.type==='hq'){toast('HQ is already maximum level');return}
- const qi=availableQueue();
- if(qi<0){toast('Both queues occupied');return}
- const cost=upgradeCost(b);
- if(!affordable(cost)){toast('Insufficient resources');blip(80,.12);return}
- deduct(cost);const task={buildingId:b.id,name:b.name,endsAt:Date.now()+upgradeTime(b)*1000,type:'upgrade',amount:1};
- GAME_STATE.queues[qi].tasks.push(task);blip(420,.08);save();renderResources();renderBuildingSheet(b);toast(`${b.name} upgrade started`);
-}
-function unlockQueue2(){
- if(GAME_STATE.resources.gems<350){toast('Need 350 Gems');return}
- GAME_STATE.resources.gems-=350;GAME_STATE.queues[1].unlocked=true;save();renderResources();const open=GAME_STATE.queues.find(q=>q.tasks.some(t=>t.buildingId));toast('Queue 2 unlocked');document.querySelectorAll('[data-unlock-queue]').forEach(e=>e.remove());
-}
-function speedUp(b,min){
- const key=min===5?'sp5':min===15?'sp15':'sp60';
- if(GAME_STATE.resources[key]<=0){toast('No matching Speed-Ups');return}
- let task=null,qi=-1;
- for(let i=0;i<GAME_STATE.queues.length;i++){task=GAME_STATE.queues[i].tasks.find(t=>t.buildingId===b.id);if(task){qi=i;break}}
- if(!task){toast('No active timer for this building');return}
- const actual=Math.min(min*60,Math.max(0,Math.ceil((task.endsAt-Date.now())/1000)));
- GAME_STATE.resources[key]--;task.endsAt-=actual*1000;save();renderResources();renderBuildingSheet(b);blip(650,.08);toast(`${min}m Speed-Up applied`);
-}
-function renderSkins(b){
- document.getElementById('sheetContent').innerHTML=`<h2>Compound Theme</h2><div class="muted">Select an unlockable visual theme</div><div class="skin-grid">${skinDefs.map(s=>{
-  const unlocked=GAME_STATE.skins.unlocked.includes(s.id),active=GAME_STATE.skins.current===s.id;
-  return `<div class="skin-card ${active?'active':''}"><b>${s.name}</b><div class="muted">${s.desc}</div><button data-skin="${s.id}" ${active?'disabled':''}>${active?'ACTIVE':unlocked?'EQUIP':`UNLOCK · ${s.cost} TOKEN${s.cost===1?'':'S'}`}</button></div>`;
- }).join('')}</div><button style="margin-top:10px;width:100%" data-back="${b.id}">BACK</button>`;
- document.querySelectorAll('[data-skin]').forEach(e=>e.onclick=()=>changeSkin(e.dataset.skin,b));
- document.querySelector('[data-back]').onclick=()=>renderBuildingSheet(b);
-}
-function changeSkin(id,b){
- const s=skinDefs.find(x=>x.id===id);if(!s)return;
- if(!GAME_STATE.skins.unlocked.includes(id)){
-  if(GAME_STATE.resources.tokens<s.cost){toast('Not enough Building Skin Tokens');return}
-  GAME_STATE.resources.tokens-=s.cost;GAME_STATE.skins.unlocked.push(id);
- }
- GAME_STATE.skins.current=id;save();renderResources();blip(520,.1);renderSkins(b);toast(`${s.name} equipped`);
-}
-function openQueues(){
- document.getElementById('sheet').classList.add('open');document.getElementById('scrim').classList.add('open');
- const now=Date.now();
- document.getElementById('sheetContent').innerHTML=`<h2>Build Queues</h2>${GAME_STATE.queues.map(q=>`<div class="queue ${q.tasks.length?'active':''}"><b>QUEUE ${q.id}</b><br>${q.unlocked||q.id===1?'UNLOCKED':'LOCKED · 350 GEMS'}${q.tasks.map(t=>`<div>${t.name}<br>${formatTime(Math.max(0,Math.ceil((t.endsAt-now)/1000)))}</div>`).join('') || '<div class="muted">No active construction</div>'}</div>`).join('')}<button style="margin-top:10px;width:100%" id="closeQueues">CLOSE</button>`;
- document.getElementById('closeQueues').onclick=closeSheet;
-}
-setInterval(()=>{tickTimers();resolveMarches();renderQueuesIfOpen()},1000);
-function tickTimers(){
- const now=Date.now(),before=GAME_STATE.lastTimestamp;
- let changed=false;
- for(const q of GAME_STATE.queues){
-  const remaining=q.tasks.filter(t=>t.endsAt>now);
-  for(const t of q.tasks){if(t.endsAt<=now){const b=buildingDefs.find(x=>x.id===t.buildingId);if(b&&GAME_STATE.buildings[b.id]){GAME_STATE.buildings[b.id].level=Math.min(b.type==='hq'?25:99,GAME_STATE.buildings[b.id].level+(t.amount||1));toast(`${b.name} upgrade complete`);changed=true}}}
-  q.tasks=remaining;
- }
-  for(const t of (GAME_STATE.training||[]).filter(t=>t.endsAt<=now)){GAME_STATE.troops.healthy[t.key]=(GAME_STATE.troops.healthy[t.key]||0)+t.qty;toast(`${t.qty} troops trained`);changed=true}
-  GAME_STATE.training=(GAME_STATE.training||[]).filter(t=>t.endsAt>now);
-  for(const t of (GAME_STATE.healing||[]).filter(t=>t.endsAt<=now)){
-   for(const [key,count] of (t.entries||[])){const move=Math.min(count,GAME_STATE.troops.wounded[key]||0);GAME_STATE.troops.wounded[key]=(GAME_STATE.troops.wounded[key]||0)-move;GAME_STATE.troops.healthy[key]=(GAME_STATE.troops.healthy[key]||0)+move}
-   toast(`${t.qty} troops healed`);changed=true;
-  }
-  GAME_STATE.healing=(GAME_STATE.healing||[]).filter(t=>t.endsAt>now);
-  for(const t of (GAME_STATE.research||[]).filter(t=>t.endsAt<=now)){GAME_STATE.tech[t.id].level=Math.min(techDefs[t.id].max,(GAME_STATE.tech[t.id].level||0)+1);toast(`${techDefs[t.id].name} research complete`);changed=true}
-  GAME_STATE.research=(GAME_STATE.research||[]).filter(t=>t.endsAt>now);
- if(changed){save();renderResources();blip(800,.12)}
- const id=document.getElementById('sheetContent').dataset.buildingId;
- const b=buildingDefs.find(x=>x.id===id);
- if(b)updateSheetTimer(b);
-}
-function renderQueuesIfOpen(){const sheet=document.getElementByById('sheet');if(sheet.classList.contains('open')&&document.getElementById('sheetContent').querySelector('h2')?.textContent==='Build Queues')openQueues()}
+  <section id="base-panel" aria-label="Base Compound">
+    <h2>Base Compound</h2>
+    <div class="base-grid">
+      <article class="base-card" id="hq-card"><h3>Safehouse HQ</h3><p id="hq-status"></p><button class="action-btn" id="hq-upgrade">Upgrade</button><button class="action-btn" id="hq-speedup">Speed-up (10 gems)</button></article>
+      <article class="base-card" id="chop-card"><h3>Chop Shop <span id="chop-claim-bubble">Claim 0</span></h3><p>Passive cash accrues while away.</p><button class="action-btn" id="chop-raid">Part Raid</button></article>
+      <article class="base-card"><h3>Barracks Training</h3><p>Train 10 troops in the selected tier.</p><button class="action-btn" data-train="enforcers">Enforcers</button><button class="action-btn" data-train="riders">Riders</button><button class="action-btn" data-train="gunners">Gunners</button><p id="training-status"></p></article>
+      <article class="base-card"><h3>Vehicle / Rig Lab</h3><p id="rig-status"></p><button class="action-btn" id="rig-upgrade">Install Parts</button><button class="action-btn" id="rig-f2p">Equip Standard</button><button class="action-btn" id="rig-premium">Equip Neon (250 gems)</button></article>
+    </div>
+  </section>
 
-let trainingClass='enforcer',trainingQty=25;
-function sheetOpen(){document.getElementById('sheet').classList.add('open');document.getElementById('scrim').classList.add('open')}
-function tierUnlocked(tier){if(tier===1)return true;const tech=(GAME_STATE.tech['militaryT'+tier]?.level||0)>0,hq=(GAME_STATE.buildings.hq?.level||1)>=tier+1,barracks=Math.max(...['barracks-enforcer','barracks-raider','barracks-sniper'].map(id=>GAME_STATE.buildings[id]?.level||1));return tech||hq||barracks>=tier+1}
-function troopStats(d){let atk=d.atk,def=d.def,hp=d.hp;if(d.classId==='outrider'){const t=GAME_STATE.tech;atk*=1+(t.riderAtk?.level||0)*.05;def*=1+(t.riderDef?.level||0)*.05;hp*=1+(t.riderHp?.level||0)*.05}return{atk:Math.round(atk),def:Math.round(def),hp:Math.round(hp)}}
-function trainSeconds(d,qty){const speed=1-(GAME_STATE.tech.trainingSpeed?.level||0)*.05;return Math.max(5,Math.round(d.time*qty*.42*Math.max(.5,speed)))}
-function specialSpeedButtons(){return `<button data-special-min="5">5m SU (${GAME_STATE.resources.sp5})</button><button data-special-min="15">15m SU (${GAME_STATE.resources.sp15})</button><button data-special-min="60">1h SU (${GAME_STATE.resources.sp60})</button>`}
-function bindSpecialSpeeds(kind,b){document.querySelectorAll('[data-special-min]').forEach(e=>e.onclick=()=>applySpecialSpeed(kind,+e.dataset.specialMin,b))}
-function applySpecialSpeed(kind,min,b){const key=min===5?'sp5':min===15?'sp15':'sp60',tasks=kind==='training'?GAME_STATE.training:kind==='healing'?GAME_STATE.healing:GAME_STATE.research;if(GAME_STATE.resources[key]<=0){toast('No matching Speed-Ups');return}if(!tasks.length){toast('No active timer');return}const task=tasks.reduce((a,c)=>a&&a.endsAt<c.endsAt?a:c),secs=Math.min(min*60,Math.max(0,Math.ceil((task.endsAt-Date.now())/1000)));GAME_STATE.resources[key]--;task.endsAt-=secs*1000;save();renderResources();blip(650,.08);toast(`${min}m Speed-Up applied`);if(kind==='training')renderTraining(b);else if(kind==='healing')renderHealing(b);else renderTech(b)}
-function trainingActiveHTML(){return GAME_STATE.training.length?GAME_STATE.training.map(t=>`<div class="queue active">${t.key} ×${t.qty}<br>${formatTime(Math.max(0,Math.ceil((t.endsAt-Date.now())/1000)))}</div>`).join(''):'<div class="muted">No active training</div>'}
-function renderTraining(b){
- sheetOpen();const defs=troopDefs.filter(d=>d.classId===trainingClass);
- document.getElementById('sheetContent').innerHTML=`<h2>Training Grounds</h2><div class="muted">${b.name} · ${troopClasses[trainingClass].role}</div><div class="tabs">${Object.keys(troopClasses).map(c=>`<button data-trclass="${c}" class="${c===trainingClass?'active':''}">${troopClasses[c].name}</button>`).join('')}</div><div class="train-controls"><input id="trainQty" type="range" min="1" max="500" value="${trainingQty}"><button data-q="25">25%</button><button data-q="50">50%</button><button data-q="max">MAX</button></div><div class="tier-grid">${defs.map(d=>{const u=tierUnlocked(d.tier),s=troopStats(d);return `<div class="tier-card ${u?'':'locked'}"><b>T${d.tier}</b> ${u?'':'LOCKED'}<br>ATK ${s.atk} · DEF ${s.def}<br>HP ${s.hp} · Load ${d.load}<br>${fmt(d.tierCost.cash*trainingQty)} C · ${fmt(d.tierCost.steel*trainingQty)} S · ${fmt(d.tierCost.fuel*trainingQty)} F<br>${formatTime(trainSeconds(d,trainingQty))}<br><button data-train="${d.tier}" ${u?'':'disabled'}>TRAIN ${trainingQty}</button></div>`}).join('')}</div><div>${trainingActiveHTML()}</div><div class="drawer-actions">${specialSpeedButtons()}</div>`;
- document.querySelectorAll('[data-trclass]').forEach(e=>e.onclick=()=>{trainingClass=e.dataset.trclass;renderTraining(b)});
- document.getElementById('trainQty').oninput=e=>{trainingQty=+e.target.value;renderTraining(b)};
- document.querySelectorAll('[data-q]').forEach(e=>e.onclick=()=>{trainingQty=e.dataset.q==='25'?125:e.dataset.q==='50'?250:500;renderTraining(b)});
- document.querySelectorAll('[data-train]').forEach(e=>e.onclick=()=>startTraining(+e.dataset.train,trainingQty,b));bindSpecialSpeeds('training',b);
-}
-function startTraining(tier,qty,b){const d=troopDefs.find(d=>d.classId===trainingClass&&d.tier===tier);if(!d||!tierUnlocked(tier))return;const cost={cash:d.tierCost.cash*qty,steel:d.tierCost.steel*qty,fuel:d.tierCost.fuel*qty};if(!affordable(cost)){toast('Insufficient resources');return}deduct(cost);GAME_STATE.training.push({key:d.key,qty,endsAt:Date.now()+trainSeconds(d,qty)*1000});save();renderResources();renderTraining(b);toast('Training started')}
+  <aside id="world-drawer" aria-label="World target">
+    <h3 id="world-drawer-title"></h3>
+    <p id="world-drawer-desc"></p>
+    <button class="action-btn primary" id="world-drawer-action">Inspect</button>
+    <button class="action-btn" id="world-drawer-close">Close</button>
+  </aside>
 
-function renderHealing(b){
- sheetOpen();const wounded=Object.values(GAME_STATE.troops.wounded).reduce((a,n)=>a+n,0),healthy=Object.values(GAME_STATE.troops.healthy).reduce((a,n)=>a+n,0);
- document.getElementById('sheetContent').innerHTML=`<h2>Infirmary / Repair Bay</h2><div class="muted">${b.name}</div><div class="stats"><div class="stat">WOUNDED<br><b>${fmt(wounded)}</b></div><div class="stat">HEALTHY<br><b>${fmt(healthy)}</b></div></div><div class="tier-grid">${Object.keys(GAME_STATE.troops.wounded).map(k=>`<div class="tier-card">${k.replace('-',' T')}<br>${fmt(GAME_STATE.troops.wounded[k])} wounded</div>`).join('')}</div><div class="actions"><button class="primary" id="healAll">HEAL ALL · 8 Cash + 2 Steel each</button></div><div>${GAME_STATE.healing.length?GAME_STATE.healing.map(t=>`<div class="queue active">${t.qty} troops<br>${formatTime(Math.max(0,Math.ceil((t.endsAt-Date.now())/1000)))}</div>`).join(''):'<div class="muted">No active healing</div>'}</div><div class="drawer-actions">${specialSpeedButtons()}</div>`;
- document.getElementById('healAll').onclick=()=>startHealing(b);bindSpecialSpeeds('healing',b);
-}
-function startHealing(b){const entries=Object.entries(GAME_STATE.troops.wounded).filter(([,n])=>n>0);if(!entries.length){toast('No wounded troops');return}const qty=entries.reduce((a,[,n])=>a+n,0),cost={cash:qty*8,steel:qty*2,fuel:0};if(!affordable(cost)){toast('Insufficient resources');return}deduct(cost);GAME_STATE.healing.push({qty,endsAt:Date.now()+Math.max(30,qty*2)*1000,entries});save();renderResources();renderHealing(b);toast('Healing started')}
-function renderTech(b){
- sheetOpen();
- document.getElementById('sheetContent').innerHTML=`<h2>Research Laboratory</h2><div class="muted">${b.name}</div>${['Military','Economy'].map(branch=>`<h3>${branch}</h3><div class="tech-grid">${Object.entries(techDefs).filter(([,d])=>d.branch===branch).map(([id,d])=>techCard(id,d)).join('')}</div>`).join('')}<div>${GAME_STATE.research.length?GAME_STATE.research.map(t=>`<div class="queue active">${techDefs[t.id].name}<br>${formatTime(Math.max(0,Math.ceil((t.endsAt-Date.now())/1000)))}</div>`).join(''):'<div class="muted">No active research</div>'}</div><div class="drawer-actions">${specialSpeedButtons()}</div>`;
- document.querySelectorAll('[data-tech]').forEach(e=>e.onclick=()=>startResearch(e.dataset.tech,b));bindSpecialSpeeds('research',b);
-}
-function techCard(id,d){const level=GAME_STATE.tech[id].level,active=GAME_STATE.research.some(t=>t.id===id),cost={cash:Math.floor(d.cost.cash*(1+level*.35)),steel:Math.floor(d.cost.steel*(1+level*.35)),fuel:Math.floor(d.cost.fuel*(1+level*.35))};return `<div class="tech-card ${active?'active':''}"><b>${d.name}</b> Lv ${level}/${d.max}<br><span class="muted">${d.desc}</span><br>${fmt(cost.cash)} C · ${fmt(cost.steel)} S · ${fmt(cost.fuel)} F<br><button data-tech="${id}" ${level>=d.max||active?'disabled':''}>${active?'RESEARCHING':level>=d.max?'MAX':'RESEARCH'}</button></div>`}
-function startResearch(id,b){const d=techDefs[id],level=GAME_STATE.tech[id].level;if(level>=d.max||GAME_STATE.research.some(t=>t.id===id))return;const cost={cash:Math.floor(d.cost.cash*(1+level*.35)),steel:Math.floor(d.cost.steel*(1+level*.35)),fuel:Math.floor(d.cost.fuel*(1+level*.35))};if(!affordable(cost)){toast('Insufficient resources');return}deduct(cost);const speed=1-(GAME_STATE.tech.researchSpeed?.level||0)*.05;GAME_STATE.research.push({id,endsAt:Date.now()+Math.max(10,Math.round(d.time*Math.max(.5,speed)))*1000});save();renderResources();renderTech(b);toast('Research started')}
-function troopMight(d,count){const s=troopStats(d);return count*(s.atk+s.def+Math.floor(s.hp/10))*d.tier}
-function buildingMight(){return buildingDefs.reduce((a,b)=>a+(b.baseMight*(GAME_STATE.buildings[b.id]?.level||1)),0)}
-function troopMightTotal(){let n=0;for(const [key,count] of Object.entries(GAME_STATE.troops.healthy)){const d=troopDefs.find(x=>x.key===key);if(d)n+=troopMight(d,count)}return n}
-function techMight(){return Object.values(GAME_STATE.tech).reduce((a,t)=>a+(t.level||0)*100,0)}
-function activeBuffHTML(){const t=GAME_STATE.tech,b=[];if(t.riderAtk.level)b.push(`Rider ATK +${t.riderAtk.level*5}%`);if(t.riderDef.level)b.push(`Rider DEF +${t.riderDef.level*5}%`);if(t.riderHp.level)b.push(`Rider HP +${t.riderHp.level*5}%`);if(t.marchSpeed.level)b.push(`March Speed +${t.marchSpeed.level*3}%`);if(t.trainingSpeed.level)b.push(`Training Speed +${t.trainingSpeed.level*5}%`);if(t.cashOutput.level)b.push(`Cash +${t.cashOutput.level*10}%`);if(t.steelOutput.level)b.push(`Steel +${t.steelOutput.level*10}%`);if(t.fuelOutput.level)b.push(`Fuel +${t.fuelOutput.level*10}%`);if(t.constructionSpeed.level)b.push(`Construction Speed +${t.constructionSpeed.level*5}%`);if(t.researchSpeed.level)b.push(`Research Speed +${t.researchSpeed.level*5}%`);return b.length?b.join(' · '):'No tech buffs active'}
-function renderArmy(){sheetOpen();const h=GAME_STATE.troops.healthy,w=GAME_STATE.troops.wounded,cb=combinedCommanderBuffs(),gb=gearCombatBonuses(),rb=rigBuffs();document.getElementById('sheetContent').innerHTML=`<h2>Army Overview</h2><div class="stats"><div class="stat">HEALTHY<br><b>${fmt(Object.values(h).reduce((a,n)=>a+n,0))}</b></div><div class="stat">WOUNDED<br><b>${fmt(Object.values(w).reduce((a,n)=>a+n,0))}</b></div><div class="stat">TOTAL MIGHT<br><b>${fmt(buildingMight()+troopMightTotal()+techMight())}</b></div></div><h3>Roster</h3><div class="roster">${troopDefs.map(d=>`<div class="stat">${troopClasses[d.classId].name} T${d.tier}<br><b>${fmt(h[d.key]||0)}</b> healthy / ${fmt(w[d.key]||0)} wounded</div>`).join('')}</div><h3>Might Breakdown</h3><div class="stats"><div class="stat">Buildings<br><b>${fmt(buildingMight())}</b></div><div class="stat">Troops<br><b>${fmt(troopMightTotal())}</b></div><div class="stat">Tech<br><b>${fmt(techMight())}</b></div></div><h3>Active Buffs</h3><div class="muted">${activeBuffHTML()}</div><h3>Squad Combat Stats</h3><div class="stats"><div class="stat">ATK<br><b>${Math.round(cb.atk+gb.atk+(rb.atk||0))}%</b></div><div class="stat">DEF / HP<br><b>${Math.round(cb.def+gb.def)}% / ${Math.round(cb.hp+gb.hp)}%</b></div><div class="stat">DR / Skill<br><b>${Math.round(cb.dmgRed+gb.dmgRed+(rb.dmgRed||0))}% / ${Math.round(rb.skillDmg||0)}%</b></div></div>`}
+  <script src="state.js"></script>
+  <script src="worldSystems.js"></script>
+  <script src="baseSystems.js"></script>
+  <script>
+    const viewport = document.getElementById('viewport');
+    const worldMap = document.getElementById('world-map');
+    const gridCanvas = document.getElementById('grid-canvas');
+    const gridContext = gridCanvas.getContext('2d');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalAction = document.getElementById('modal-action');
+    const modalClose = document.getElementById('modal-close');
+    const modalMove = document.getElementById('modal-move');
+    const toast = document.getElementById('toast');
 
-function renderAlliance(){
- sheetOpen();const a=GAME_STATE.alliance;
- if(!a.joined){document.getElementById('sheetContent').innerHTML=`<h2>Alliance Uplink</h2><div class="pass5-grid"><div class="pass5-card"><b>Create Alliance</b><input id="allyName" placeholder="Alliance name"><input id="allyTag" maxlength="4" placeholder="TAG"><input id="allyColor" type="color" value="${a.color}"><button id="createAlliance">CREATE / JOIN</button></div><div class="pass5-card"><b>Quick Join</b><div class="muted">Join a simulated Neon coalition</div><button id="joinAlliance">JOIN IRON NIGHT [IN]</button></div></div>`;document.getElementById('createAlliance').onclick=()=>{const name=document.getElementById('allyName').value.trim(),tag=document.getElementById('allyTag').value.trim().toUpperCase();if(!name||tag.length<3){toast('Name and 3–4 letter tag required');return}a.joined=true;a.name=name;a.tag=tag;a.color=document.getElementById('allyColor').value;save();renderAlliance()};document.getElementById('joinAlliance').onclick=()=>{a.joined=true;a.name='Iron Night';a.tag='IN';save();renderAlliance()};return}
- document.getElementById('sheetContent').innerHTML=`<h2>[${a.tag}] ${a.name}</h2><div class="muted"><span style="color:${a.color}">●</span> ${a.members.length+1} members · ${fmt(a.coins)} Coins</div><h3>Members</h3><div class="pass5-grid">${[{name:'You',tag:a.tag,might:troopMightTotal()+buildingMight()},...a.members].map(m=>`<div class="pass5-card"><b>${m.name}</b> [${m.tag}]<br>Might ${fmt(m.might)}</div>`).join('')}</div><h3>Alliance Help</h3><div class="pass5-card"><button id="requestHelp">REQUEST TIMER HELP</button><button id="helpAll">HELP ALL · 20 Coins</button><div class="muted">${a.helpRequests.length?a.helpRequests.map(r=>r.name+' · '+r.remaining+'s').join('<br>'):'No active requests'}</div></div><h3>Alliance Shop</h3><div class="pass5-grid">${[['5m Speed-Up',40,'5m'],['15m Speed-Up',75,'15m'],['1h Speed-Up',180,'1h'],['Teleport / Shield',120,'shield'],['Hero Fragments',90,'frag'],['War-Rig Fuel',65,'fuel']].map(x=>`<div class="pass5-card">${x[0]}<br><button data-shop="${x[2]}" data-cost="${x[1]}">${x[1]} COINS</button></div>`).join('')}</div><h3>Alliance Tech & Donations</h3><div class="pass5-grid">${[['march','March Speed'],['gather','Gathering Speed'],['troopAtk','Troop ATK'],['troopDef','Troop DEF']].map(x=>`<div class="pass5-card">${x[1]} Lv ${a.tech[x[0]]||0}<button data-donate="${x[0]}">DONATE · 10k each</button></div>`).join('')}</div>`;
- document.getElementById('requestHelp').onclick=()=>{const timers=[...GAME_STATE.queues.flatMap(q=>q.tasks),...GAME_STATE.training,...GAME_STATE.healing,...GAME_STATE.research];a.helpRequests.push({name:timers.length?(timers[0].name||timers[0].id||'Active timer'):'Active timer',remaining:300,at:Date.now()});save();renderAlliance();toast('Alliance help requested')};
- document.getElementById('helpAll').onclick=()=>{if(a.coins<20){toast('Need 20 Alliance Coins');return}a.coins-=20;a.helpRequests.forEach(r=>r.remaining=Math.max(0,r.remaining-300));for(const q of GAME_STATE.queues)for(const t of q.tasks)t.endsAt-=300000;for(const list of [GAME_STATE.training,GAME_STATE.healing,GAME_STATE.research])for(const t of list)t.endsAt-=300000;save();renderAlliance();toast('5m help sent')};
- document.querySelectorAll('[data-shop]').forEach(e=>e.onclick=()=>buyAlliance(e.dataset.shop,+e.dataset.cost));
- document.querySelectorAll('[data-donate]').forEach(e=>e.onclick=()=>donateAlliance(e.dataset.donate));
-}
-function buyAlliance(type,cost){const a=GAME_STATE.alliance,r=GAME_STATE.resources;if(a.coins<cost){toast('Need Alliance Coins');return}a.coins-=cost;if(type==='5m')r.sp5=(r.sp5||0)+1;else if(type==='15m')r.sp15=(r.sp15||0)+1;else if(type==='1h')r.sp60=(r.sp60||0)+1;else if(type==='shield')r.gems=(r.gems||0)+25;else if(type==='frag')r.fragments=(r.fragments||0)+25;else r.fuel=(r.fuel||0)+500;save();renderResources();renderAlliance();toast('Alliance purchase complete')}
-function donateAlliance(type){const a=GAME_STATE.alliance,r=GAME_STATE.resources,now=Date.now();if(a.donateCooldown>now){toast('Donation cooldown active');return}if(r.cash<10000||r.steel<10000||r.fuel<10000){toast('Need 10k of each resource');return}r.cash-=10000;r.steel-=10000;r.fuel-=10000;a.tech[type]=(a.tech[type]||0)+1;a.donateCooldown=now+3600000;save();renderResources();renderAlliance();toast('Alliance tech donated')}
+    let cash = 250000;
+    let influence = 120;
+    let heat = 15;
+    let activeEntity = null;
 
-const eventDefs=[{name:'Might Surge',points:'Building / troop Might'},{name:'Scrap Harvest',points:'Gather Scrap'},{name:'Boss Hunt',points:'Defeat bosses'}];
-function ensureEvent(){const e=GAME_STATE.events;if(!e.startedAt||Date.now()-e.startedAt>=86400000){e.startedAt=Date.now();e.index=(e.index+1)%eventDefs.length;e.points=0;e.claimed=[]}}
-function renderEvents(){ensureEvent();sheetOpen();const e=GAME_STATE.events,d=eventDefs[e.index],milestones=[500,1500,3000];document.getElementById('sheetContent').innerHTML=`<h2>Global Event · ${d.name}</h2><div class="muted">${d.points} · 24h rotation</div><div class="stats"><div class="stat">POINTS<br><b>${fmt(e.points)}</b></div><div class="stat">ENDS<br><b>${formatTime(Math.max(0,Math.ceil((86400000-(Date.now()-e.startedAt))/1000)))}</b></div></div><div class="pass5-grid">${milestones.map((m,i)=>`<div class="pass5-card">${m} Points<br>${i===0?'15 Gems':i===1?'50 Fragments':'2 × 1h Speed-Ups'}<br><button data-event-claim="${m}" ${e.points<m||e.claimed.includes(m)?'disabled':''}>${e.claimed.includes(m)?'CLAIMED':'CLAIM'}</button></div>`).join('')}</div>`;document.querySelectorAll('[data-event-claim]').forEach(b=>b.onclick=()=>claimEvent(+b.dataset.eventClaim))}
-function claimEvent(m){const e=GAME_STATE.events,r=GAME_STATE.resources;if(e.points<m||e.claimed.includes(m))return;e.claimed.push(m);if(m===500)r.gems+=15;if(m===1500)r.fragments+=50;if(m===3000)r.sp60+=2;save();renderResources();renderEvents();toast('Event chest claimed')}
+    const gridOrigin = { x: 1280, y: 720 };
+    const tileHalf = { x: 64, y: 32 };
+    let moveEntity = null;
+    let movePreview = null;
 
-function openWorldTarget(t){
- sheetOpen();const active=GAME_STATE.world.activeMarches.find(m=>m.target===t.id),unlocked=zoneUnlocked(t.zone),action=t.type==='node'?'GATHER':(t.type==='base'||t.type==='boss'||t.type==='gate'||t.type==='citadel'?'ATTACK':'MARCH'),rallyTarget=['boss1','rival1','gate1','boss5','boss6','citadel'].includes(t.id);
- document.getElementById('sheetContent').innerHTML=`<h2>${t.name}</h2><div class="muted">${t.type.toUpperCase()} · Zone ${t.zone} · Level ${t.level}${unlocked?'':' · LOCKED'}</div><div class="stats"><div class="stat">RECOMMENDED MIGHT<br><b>${fmt(t.might)}</b></div><div class="stat">GARRISON<br><b>${fmt(t.garrison)}</b></div><div class="stat">REWARDS<br><b>${t.rewards}</b></div></div>${active?`<div class="queue active">March active · ${formatTime(Math.max(0,Math.ceil((active.endsAt-Date.now())/1000)))}</div><button id="recallMarch">RECALL / CANCEL</button><button id="speedMarch">5m MARCH SPEED-UP</button>`:`${unlocked?`<label>March troops: <input id="marchQty" type="number" min="1" max="${healthyTroopCount()}" value="${Math.min(100,healthyTroopCount())}"></label><div class="muted">Uses available healthy troops and assigned Heroes/Gear/Rigs.</div><button class="primary" id="dispatchMarch">${action==='GATHER'?'MARCH / GATHER':'MARCH / ATTACK'}</button>${rallyTarget?'<div class="actions"><button id="rally10">START RALLY · 10s</button><button id="rally30">30s</button><button id="rally60">60s</button></div>':''}`:`<div class="muted">Capture the preceding region gate to unlock this zone.</div><button class="primary" disabled>${action} · LOCKED</button>`}`}`;
- if(active){document.getElementById('recallMarch').onclick=()=>recallMarch(active.id);document.getElementById('speedMarch').onclick=()=>speedMarch(active.id)}
- else if(unlocked&&document.getElementById('dispatchMarch')){
-  document.getElementById('dispatchMarch').onclick=()=>dispatchMarch(t,+document.getElementById('marchQty').value);
-  for(const sec of [10,30,60]){const el=document.getElementById('rally'+sec);if(el)el.onclick=()=>startRally(t,sec)}
- }
-}
-function startRally(t,seconds){const qty=Math.min(100,healthyTroopCount());if(!qty){toast('No healthy troops');return}const ai=GAME_STATE.alliance.members.map(m=>m.name),joiners=ai.slice(0,3),mights=joiners.map((_,i)=>GAME_STATE.alliance.members[i]?.might||3000);GAME_STATE.rallies.push({id:'r'+Date.now(),target:t.id,seconds,startedAt:Date.now(),launchAt:Date.now()+seconds*1000,joiners,mights,qty});save();openWorldTarget(t);toast(`Rally started · ${joiners.length} allies joining`)}
-setInterval(()=>{const now=Date.now(),ready=GAME_STATE.rallies.filter(r=>r.launchAt<=now);for(const r of ready){const t=worldTargets.find(x=>x.id===r.target);if(t)launchRally(r,t)}GAME_STATE.rallies=GAME_STATE.rallies.filter(r=>r.launchAt>now);if(ready.length)save()},1000);
-function launchRally(r,t){const aiMight=r.mights.reduce((a,n)=>a+n,0),player=combatStats().might,win=player+aiMight>=t.might*.82,loot={cash:t.level*600,steel:t.level*320,fuel:t.level*220,exp:t.level*450,fragments:t.level*10,scrap:t.level*50};if(!win)loot.exp=Math.floor(loot.exp*.15);GAME_STATE.resources.cash+=loot.cash;GAME_STATE.resources.steel+=loot.steel;GAME_STATE.resources.fuel+=loot.fuel;GAME_STATE.resources.heroExp=(GAME_STATE.resources.heroExp||0)+loot.exp;GAME_STATE.resources.fragments=(GAME_STATE.resources.fragments||0)+loot.fragments;GAME_STATE.resources.scrap=(GAME_STATE.resources.scrap||0)+loot.scrap;GAME_STATE.world.reports.unshift({at:Date.now(),win,target:t.name,loot,survived:r.qty,troopsWounded:0,player:{...combatStats(),might:combatStats().might+aiMight},enemy:{might:t.might,atk:t.garrison,def:t.garrison*.35,hp:t.garrison*2},rally:true,allies:r.joiners});toast(`Rally ${win?'victory':'defeat'} · rewards shared`)}
-function healthyTroopCount(){return Object.values(GAME_STATE.troops.healthy).reduce((a,n)=>a+n,0)}
-function dispatchMarch(t,qty){if(GAME_STATE.world.activeMarches.length){toast('A march is already active');return}if(!qty||qty<1||qty>healthyTroopCount()){toast('Invalid troop quantity');return}const troops={};let remaining=qty;for(const [key,n] of Object.entries(GAME_STATE.troops.healthy)){if(!remaining)break;const use=Math.min(n,remaining);if(use){troops[key]=use;GAME_STATE.troops.healthy[key]-=use;remaining-=use}}const distance=Math.round(20+t.zone*20+t.level*2),speed=Math.max(.7,1-(GAME_STATE.tech.marchSpeed?.level||0)*.03),secs=Math.max(10,Math.round(distance*speed));GAME_STATE.world.activeMarches.push({id:'m'+Date.now(),target:t.id,qty,troops,startedAt:Date.now(),endsAt:Date.now()+secs*1000});save();renderResources();openWorldTarget(t);toast('March dispatched')}
-function recallMarch(id){const m=GAME_STATE.world.activeMarches.find(x=>x.id===id);if(!m)return;for(const [key,n] of Object.entries(m.troops))GAME_STATE.troops.healthy[key]=(GAME_STATE.troops.healthy[key]||0)+n;GAME_STATE.world.activeMarches=GAME_STATE.world.activeMarches.filter(x=>x.id!==id);save();renderResources();closeSheet();toast('March recalled')}
-function speedMarch(id){const m=GAME_STATE.world.activeMarches.find(x=>x.id===id);if(!m||GAME_STATE.resources.sp5<=0){toast('No 5m Speed-Up');return}GAME_STATE.resources.sp5--;m.endsAt-=Math.min(300000,m.endsAt-Date.now());save();renderResources();openWorldTarget(worldTargets.find(t=>t.id===m.target))}
-function combatStats(){const cb=combinedCommanderBuffs(),gb=gearCombatBonuses(),rb=rigBuffs();const base=troopMightTotal();return{might:Math.round(base*(1+(cb.atk+gb.atk+rb.atk)/100)+buildingMight*.15),atk:Math.round(100+cb.atk+gb.atk+rb.atk),def:Math.round(100+cb.def+gb.def),hp:Math.round(100+cb.hp+gb.hp),dr:Math.min(75,cb.dmgRed+gb.dmgRed+rb.dmgRed)}}
-function resolveMarches(){
- const now=Date.now(),finished=GAME_STATE.world.activeMarches.filter(m=>m.endsAt<=now);
- for(const m of finished){const t=worldTargets.find(x=>x.id===m.target);if(!t)continue;const player=combatStats(),enemy={might:t.might,atk:t.garrison,def:Math.round(t.garrison*.35),hp:t.garrison*2,dr:Math.min(60,t.level*3)};const win=(player.might*(1+player.dr/200))>=enemy.might*(1+enemy.dr/200)*.92;const wounded=win?Math.floor(m.qty*(.08+t.level*.008)):Math.floor(m.qty*(.28+t.level*.025));let loot={cash:0,steel:0,fuel:0,exp:0,fragments:0,scrap:0};if(t.type==='node'){loot[t.rewards.toLower? (t.rewards.toLowerCase().includes('cash')?'cash':t.rewards.toLowerCase().includes('steel')?'steel':'fuel'):'cash']=t.level*180}else{loot.cash=t.level*500;loot.steel=t.level*260;loot.fuel=t.level*180;loot.exp=t.level*350;loot.fragments=t.level*8;loot.scrap=t.level*35}if(!win)loot={cash:0,steel:0,fuel:0,exp:Math.floor(loot.exp*.15),fragments:0,scrap:0};for(const k of ['cash','steel','fuel'])GAME_STATE.resources[k]=(GAME_STATE.resources[k]||0)+loot[k];GAME_STATE.resources.heroExp=(GAME_STATE.resources.heroExp||0)+loot.exp;GAME_STATE.resources.fragments=(GAME_STATE.resources.fragments||0)+loot.fragments;GAME_STATE.resources.scrap=(GAME_STATE.resources.scrap||0)+loot.scrap;const entries=Object.entries(m.troops),survived=Math.max(0,m.qty-wounded);for(let i=0;i<entries.length&&wounded>0;i++){const [key,n]=entries[i],move=Math.min(n,wounded);wounded-=move;GAME_STATE.troops.wounded[key]=(GAME_STATE.troops.wounded[key]||0)+move;if(move<n)GAME_STATE.troops.healthy[key]=(GAME_STATE.troops.healthy[key]||0)+(n-move)}if(win&&(t.type==='gate'||t.type==='citadel')){if(t.id==='gate1')GAME_STATE.world.gates.gate1=true;if(t.id==='gate2')GAME_STATE.world.gates.gate2=true}if(win&&t.type==='base'&&!GAME_STATE.world.defeatedBases.includes(t.id))GAME_STATE.world.defeatedBases.push(t.id);GAME_STATE.world.reports.unshift({at:Date.now(),win,target:t.name,loot,survived,troopsWounded:survived<m.qty?m.qty-survived:0,player,enemy});GAME_STATE.world.reports=GAME_STATE.world.reports.slice(0,30);toast(`${t.name}: ${win?'Victory':'Defeat'}`)}
- GAME_STATE.world.activeMarches=GAME_STATE.world.activeMarches.filter(m=>m.endsAt>now);if(finished.length)save();
-}
-function renderReports(){sheetOpen();document.getElementById('sheetContent').innerHTML=`<h2>Battle Reports</h2>${GAME_STATE.world.reports.length?GAME_STATE.world.reports.map(r=>`<div class="report-row"><b>${r.win?'WIN':'LOSS'} · ${r.target}</b><br>Survived ${r.survived} · Wounded ${r.troopsWounded}<br>Loot C ${r.loot.cash||0} S ${r.loot.steel||0} F ${r.loot.fuel||0} EXP ${r.loot.exp||0}<br>Player Might ${r.player.might} ATK ${r.player.atk} DEF ${r.player.def} HP ${r.player.hp}<br>Enemy Might ${r.enemy.might} ATK ${r.enemy.atk} DEF ${r.enemy.def} HP ${r.enemy.hp}</div>`).join(''):'<div class="muted">No completed marches</div>'}`}
+    function footprintSize(el) {
+      const [cols, rows] = (el.dataset.footprint || '1x1').split('x').map(Number);
+      return { cols, rows };
+    }
 
-function commanderBonuses(id){const c=commanderDefs.find(x=>x.id===id),s=GAME_STATE.commanders[id],out={...c.bonus};out.atk+=s.level*2;out.def+=s.level;out.hp+=s.level;out.atk*=1+s.skills.reduce((a,n)=>a+n,0)*.01;out.def*=1+s.skills.reduce((a,n)=>a+n,0)*.005;if(s.awakening){out.atk*=1.1;out.dmgRed+=3}return out}
-function combinedCommanderBuffs(){const ids=[GAME_STATE.pair.lead,GAME_STATE.pair.assistant],out={atk:0,def:0,hp:0,dmgRed:0,march:0};for(const id of ids){const b=commanderBonuses(id);for(const k of Object.keys(out))out[k]+=b[k]||0}return out}
-function gearCombatBonuses(){const out={atk:0,def:0,hp:0,dmgRed:0,march:0};for(const g of gearDefs){const piece=GAME_STATE.gear[g.slot];const base=g.base;for(const k of Object.keys(base))out[k]=(out[k]||0)+base[k]*(1+piece.enhance*.12);const r=piece.roll;if(r?.value)if(r.type==='atk')out.atk+=r.value;if(r.type==='def')out.def+=r.value;if(r.type==='hp')out.hp+=r.value;if(r.type==='dmgRed')out.dmgRed+=r.value}out.atk+=GAME_STATE.rigs.activePrimary&&GAME_STATE.rigs[GAME_STATE.rigs.activePrimary]?.level?0:0;return out}
-function rigBuffs(){const out={atk:0,dmgRed:0,skillDmg:0};for(const id of [GAME_STATE.rigs.activePrimary,GAME_STATE.rigs.activeSecondary]){if(!id)continue;const r=rigDefs.find(x=>x.id===id),level=GAME_STATE.rigs[id]?.level||1;for(const k of Object.keys(out))out[k]=(out[k]||0)+(r.buff[k]||0)*(1+(level-1)/100)}return out}
-function renderHeroes(){
- sheetOpen();const pair=GAME_STATE.pair,buffs=combinedCommanderBuffs(),gear=gearCombatBonuses(),rig=rigBuffs();
- document.getElementById('sheetContent').innerHTML=`<h2>Commander Roster</h2><div class="pairing"><div class="pair-slot"><b>Lead</b><br><select id="leadSelect">${commanderDefs.map(c=>`<option value="${c.id}" ${pair.lead===c.id?'selected':''}>${c.name}</option>`).join('')}</select></div><div class="pair-slot"><b>Assistant</b><br><select id="assistSelect">${commanderDefs.map(c=>`<option value="${c.id}" ${pair.assistant===c.id?'selected':''}>${c.name}</option>`).join('')}</select></div></div><div class="stats"><div class="stat">PAIR ATK<br><b>${Math.round(buffs.atk)}%</b></div><div class="stat">DEF/HP<br><b>${Math.round(buffs.def)}% / ${Math.round(buffs.hp)}%</b></div><div class="stat">DR / March<br><b>${Math.round(buffs.dmgRed)}% / ${Math.round(buffs.march)}%</b></div></div><h3>Squad Equipment & Rigs</h3><div class="stats"><div class="stat">Gear ATK/DEF<br><b>${Math.round(gear.atk)}% / ${Math.round(gear.def)}%</b></div><div class="stat">Gear HP/DR<br><b>${Math.round(gear.hp)}% / ${Math.round(gear.dmgRed)}%</b></div><div class="stat">Rig ATK/DR/Skill<br><b>${Math.round(rig.atk)}% / ${Math.round(rig.dmgRed)}% / ${Math.round(rig.skillDmg)}%</b></div></div><div class="hero-grid">${commanderDefs.map(c=>commanderCard(c)).join('')}</div>`;
- document.getElementById('leadSelect').onchange=e=>{GAME_STATE.pair.lead=e.target.value;if(GAME_STATE.pair.assistant===e.target.value){GAME_STATE.pair.assistant=commanderDefs.find(c=>c.id!==e.target.value).id}save();renderHeroes()};
- document.getElementById('assistSelect').onchange=e=>{GAME_STATE.pair.assistant=e.target.value;if(GAME_STATE.pair.lead===e.target.value){GAME_STATE.pair.lead=commanderDefs.find(c=>c.id!==e.target.value).id}save();renderHeroes()};
- document.querySelectorAll('[data-hero-level]').forEach(e=>e.onclick=()=>upgradeCommander(e.dataset.heroLevel));
- document.querySelectorAll('[data-hero-skill]').forEach(e=>e.onclick=()=>upgradeCommanderSkill(e.dataset.heroSkill,+e.dataset.index));
-}
-function commanderCard(c){const s=GAME_STATE.commanders[c.id],awake=s.skills.every(n=>n>=5);return `<div class="hero-card ${GAME_STATE.pair.lead===c.id||GAME_STATE.pair.assistant===c.id?'selected':''}"><b>${c.name}</b> · ${c.rarity}<br>${troopClasses[c.classId].name} · ${c.role}<br>Lv ${s.level} · EXP ${fmt(s.exp)}<br><span class="muted">ATK +${c.bonus.atk}% DEF +${c.bonus.def}% HP +${c.bonus.hp}% DR +${c.bonus.dmgRed}% March +${c.bonus.march}%</span><br><button data-hero-level="${c.id}">LEVEL UP · 1,000 EXP</button><div>${s.skills.map((n,i)=>`<button data-hero-skill="${c.id}" data-index="${i}">Skill ${i+1}: ${n}/5 · 10 Fragments</button>`).join('')}</div><button data-awaken="${c.id}" ${s.awakening?'disabled':''}>${s.awakening?'AWAKENED':awake?'AWAKEN · 50 Fragments':'Awakening locked'}</button></div>`}
-function upgradeCommander(id){const s=GAME_STATE.commanders[id],available=(GAME_STATE.resources.heroExp||0)+s.exp;if(available<1000){toast('Not enough Hero EXP');return}let remaining=1000;if(GAME_STATE.resources.heroExp){const use=Math.min(GAME_STATE.resources.heroExp,remaining);GAME_STATE.resources.heroExp-=use;remaining-=use}s.exp=Math.max(0,s.exp-remaining);if(remaining===0)s.exp=available-1000-s.exp;else{s.exp=0} // normalize pooled EXP
- s.exp=available-1000;s.level++;save();renderResources();renderHeroes();toast('Commander upgraded')}
-function upgradeCommanderSkill(id,index){const s=GAME_STATE.commanders[id];if(s.skills[index]>=5){toast('Skill at maximum');return}if(GAME_STATE.resources.fragments<10){toast('Not enough Fragments');return}GAME_STATE.resources.fragments-=10;s.skills[index]++;save();renderResources();renderHeroes();toast('Skill upgraded')}
-document.addEventListener('click',e=>{const el=e.target.closest('[data-awaken]');if(!el)return;const id=el.dataset.awaken,s=GAME_STATE.commanders[id];if(s.awakening)return;if(!s.skills.every(n=>n>=5)||GAME_STATE.resources.fragments<50){toast('Need all skills maxed and 50 Fragments');return}GAME_STATE.resources.fragments-=50;s.awakening=true;save();renderResources();renderHeroes();toast('Commander awakened')});
+    function positionEntity(el) {
+      const col = parseFloat(el.dataset.col);
+      const row = parseFloat(el.dataset.row);
+      const footprint = footprintSize(el);
+      const anchorCol = col + (footprint.cols - 1) / 2;
+      const anchorRow = row + (footprint.rows - 1) / 2;
+      const footprintHeight = footprint.rows * tileHalf.y * 0.55;
+      el.style.left = `${gridOrigin.x + (anchorCol - anchorRow) * tileHalf.x}px`;
+      el.style.top = `${gridOrigin.y + (anchorCol + anchorRow) * tileHalf.y + footprintHeight}px`;
+      el.style.zIndex = 100 + Math.round((anchorCol + anchorRow) * 10);
+    }
 
-function rollLabel(r){return r.value?`${r.value}% ${r.type==='dmgRed'?'Damage Reduction':r.type.toUpperCase()}`:'No refinery roll'}
-function renderGear(){
- sheetOpen();
- document.getElementById('sheetContent').innerHTML=`<h2>Gear Refinery</h2><div class="muted">Main squad equipment · Scrap ${fmt(GAME_STATE.resources.scrap)}</div><div class="gear-grid">${gearDefs.map(g=>{const p=GAME_STATE.gear[g.slot];return `<div class="gear-card"><b>${g.name}</b><br>${g.slot.toUpperCase()} · +${p.enhance}<br><span class="muted">${rollLabel(p.roll)}</span><br><button data-enhance="${g.slot}" ${p.enhance>=16?'disabled':''}>ENHANCE · ${100+p.enhance*75} Cash / ${50+p.enhance*40} Steel</button><button data-refine="${g.slot}">SMELT REFINE · 20 Scrap</button></div>`}).join('')}</div><h3>Equipped Combat Bonuses</h3><div class="stats">${Object.entries(gearCombatBonuses()).map(([k,v])=>`<div class="stat">${k.toUpperCase()}<br><b>${Math.round(v)}</b></div>`).join('')}</div>`;
- document.querySelectorAll('[data-enhance]').forEach(e=>e.onclick=()=>enhanceGear(e.dataset.enhance));
- document.querySelectorAll('[data-refine]').forEach(e=>e.onclick=()=>refineGear(e.dataset.refine));
-}
-function enhanceGear(slot){const p=GAME_STATE.gear[slot];if(p.enhance>=16)return;const cost={cash:100+p.enhance*75,steel:50+p.enhance*40,fuel:0};if(!affordable(cost)){toast('Insufficient resources');return}deduct(cost);p.enhance++;save();renderResources();renderGear();toast('Gear enhanced')}
-function refineGear(slot){const p=GAME_STATE.gear[slot];if(GAME_STATE.resources.scrap<20){toast('Not enough Scrap');return}GAME_STATE.resources.scrap-=20;const types=['atk','def','hp','dmgRed'],type=types[Math.floor(Math.random()*types.length)],value=2+Math.floor(Math.random()*8);p.roll={type,value};save();renderResources();renderGear();toast('Bonus roll refined')}
+    document.querySelectorAll('.map-entity').forEach(positionEntity);
 
-function renderRigs(){
- sheetOpen();
- document.getElementById('sheetContent').innerHTML=`<h2>War-Rigs</h2><div class="rig-order"><div>PRIMARY<br><b>${GAME_STATE.rigs.activePrimary?rigDefs.find(r=>r.id===GAME_STATE.rigs.activePrimary).name:'EMPTY'}</b></div><div>SECONDARY<br><b>${GAME_STATE.rigs.activeSecondary?rigDefs.find(r=>r.id===GAME_STATE.rigs.activeSecondary).name:'EMPTY'}</b></div></div><div class="rig-grid">${rigDefs.map(r=>`<div class="rig-card"><b>${r.name}</b><br>Lv ${GAME_STATE.rigs[r.id].level}/100<br><span class="muted">${r.buff.skillDmg?`Skill Damage +${r.buff.skillDmg}%`:`ATK +${r.buff.atk}% · DR +${r.buff.dmgRed}%`}</span><br><button data-rig-level="${r.id}">LEVEL · 500 Fuel / 100 Scrap</button><button data-rig-slot="${r.id}" data-position="primary">SLOT PRIMARY</button><button data-rig-slot="${r.id}" data-position="secondary">SLOT SECONDARY</button></div>`).join('')}</div><h3>Active Rig Buffs</h3><div class="muted">${Object.entries(rigBuffs()).map(([k,v])=>`${k.toUpperCase()} +${Math.round(v)}%`).join(' · ')}</div>`;
- document.querySelectorAll('[data-rig-level]').forEach(e=>e.onclick=()=>levelRig(e.dataset.rigLevel));
- document.querySelectorAll('[data-rig-slot]').forEach(e=>e.onclick=()=>slotRig(e.dataset.rigSlot,e.dataset.position));
-}
-function levelRig(id){const r=GAME_STATE.rigs[id];if(r.level>=100)return;if(GAME_STATE.resources.fuel<500||GAME_STATE.resources.scrap<100){toast('Need 500 Fuel and 100 Scrap');return}GAME_STATE.resources.fuel-=500;GAME_STATE.resources.scrap-=100;r.level++;save();renderResources();renderRigs();toast('War-Rig leveled')}
-function slotRig(id,pos){if(pos==='primary'){if(GAME_STATE.rigs.activeSecondary===id)return;GAME_STATE.rigs.activePrimary=id}else{if(GAME_STATE.rigs.activePrimary===id)return;GAME_STATE.rigs.activeSecondary=id}save();renderRigs();toast('War-Rig slotted')}
+    function footprintCells(col, row, footprint) {
+      const cells = [];
+      for (let r = row; r < row + footprint.rows; r++) {
+        for (let c = col; c < col + footprint.cols; c++) cells.push({ col: c, row: r });
+      }
+      return cells;
+    }
 
-document.getElementById('devBtn').onclick=()=>document.getElementById('devPanel').classList.toggle('open');
-document.querySelectorAll('[data-dev]').forEach(e=>e.onclick=()=>devAction(e.dataset.dev));
-function devAction(action){
- const r=GAME_STATE.resources;
- if(action==='resources'){r.cash+=100000;r.steel+=100000;r.fuel+=100000}
- if(action==='gems')r.gems+=2000;
- if(action==='speed')r.sp60+=20;
- if(action==='speedEach'){r.sp5+=10;r.sp15+=10;r.sp60+=10}
- if(action==='heroExp')r.heroExp=(r.heroExp||0)+50000;
- if(action==='fragments')r.fragments=(r.fragments||0)+100;
- if(action==='gearResources'){r.scrap=(r.scrap||0)+500;r.steel+=500}
- if(action==='maxRigs'){for(const rig of rigDefs)GAME_STATE.rigs[rig.id]={level:100}}
- if(action==='finishMarches'){for(const m of GAME_STATE.world.activeMarches)m.endsAt=0;resolveMarches()}
- if(action==='unlockGates'){GAME_STATE.world.gates={gate1:true,gate2:true}}
- if(action==='instantRallies'){for(const r of GAME_STATE.rallies)r.launchAt=0}
- if(action==='finishAll'){
-  for(const q of GAME_STATE.queues)for(const t of q.tasks)t.endsAt=0;
-  for(const t of GAME_STATE.training)t.endsAt=0;
-  for(const t of GAME_STATE.healing)t.endsAt=0;
-  for(const t of GAME_STATE.research)t.endsAt=0;
-  tickTimers();
- }
- if(action==='t5outriders'){GAME_STATE.troops.healthy["outrider-5"]=(GAME_STATE.troops.healthy["outrider-5"]||0)+500}
- if(action==='wounded'){GAME_STATE.troops.wounded["enforcer-1"]=(GAME_STATE.troops.wounded["enforcer-1"]||0)+50}
- if(action==='finish'){for(const q of GAME_STATE.queues){for(const t of q.tasks){t.endsAt=0}}tickTimers()}
- if(action==='skins'){GAME_STATE.skins.unlocked=[...new Set(skinDefs.map(s=>s.id))]}
- if(action==='reset'){localStorage.removeItem(SAVE_KEY);location.reload();return}
- save();renderResources();toast('DEV action applied');
-}
-window.addEventListener('beforeunload',()=>{save()});
-setInterval(()=>{save()},15000);
-</script>
+    function footprintAvailable(col, row, footprint, ignoreEntity = null) {
+      const proposed = footprintCells(col, row, footprint);
+      const occupied = new Set();
+      document.querySelectorAll('.map-entity').forEach((el) => {
+        if (el === ignoreEntity) return;
+        const other = footprintSize(el);
+        footprintCells(parseFloat(el.dataset.col), parseFloat(el.dataset.row), other).forEach((cell) => {
+          occupied.add(`${cell.col},${cell.row}`);
+        });
+      });
+      return proposed.every((cell) => !occupied.has(`${cell.col},${cell.row}`));
+    }
+
+    function clearMovePreview() {
+      if (movePreview) {
+        movePreview.forEach((tile) => tile.remove());
+        movePreview = null;
+      }
+    }
+
+    function showMovePreview(col, row) {
+      clearMovePreview();
+      const footprint = footprintSize(moveEntity);
+      const valid = footprintAvailable(col, row, footprint, moveEntity);
+      movePreview = [];
+      footprintCells(col, row, footprint).forEach((cell) => {
+        const tile = document.createElement('div');
+        tile.className = `grid-preview ${valid ? 'valid' : 'blocked'}`;
+        tile.style.left = `${gridOrigin.x + (cell.col - cell.row) * tileHalf.x}px`;
+        tile.style.top = `${gridOrigin.y + (cell.col + cell.row) * tileHalf.y}px`;
+        worldMap.appendChild(tile);
+        movePreview.push(tile);
+      });
+    }
+
+    function pointerGridPoint(event) {
+      const rect = worldMap.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / zoom;
+      const y = (event.clientY - rect.top) / zoom;
+      const dx = (x - gridOrigin.x) / tileHalf.x;
+      const dy = (y - gridOrigin.y) / tileHalf.y;
+      return { col: Math.round((dx + dy) / 2), row: Math.round((dy - dx) / 2) };
+    }
+
+    const mapWidth = 2560;
+    const mapHeight = 1440;
+    let zoom = 0.55;
+    let mapX = (window.innerWidth - mapWidth * zoom) / 2;
+    let mapY = (window.innerHeight - mapHeight * zoom) / 2;
+    let isDragging = false;
+    let previousPointerX = 0;
+    let previousPointerY = 0;
+    let gestureStartX = 0;
+    let gestureStartY = 0;
+    let suppressEntityClick = false;
+    const activePointers = new Map();
+    let pinchStartDistance = 0;
+    let pinchStartZoom = 0.55;
+    let touchPanPointerId = null;
+
+    function resizeGridCanvas() {
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      gridCanvas.width = Math.round(window.innerWidth * dpr);
+      gridCanvas.height = Math.round(window.innerHeight * dpr);
+      gridCanvas.style.width = `${window.innerWidth}px`;
+      gridCanvas.style.height = `${window.innerHeight}px`;
+      gridContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawDynamicGrid();
+    }
+
+    function drawDynamicGrid() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      gridContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gridContext.fillStyle = '#111920';
+      gridContext.fillRect(0, 0, width, height);
+
+      function tileRange(screenX, screenY) {
+        const worldX = (screenX - mapX) / zoom;
+        const worldY = (screenY - mapY) / zoom;
+        const dx = (worldX - gridOrigin.x) / tileHalf.x;
+        const dy = (worldY - gridOrigin.y) / tileHalf.y;
+        return { col: (dx + dy) / 2, row: (dy - dx) / 2 };
+      }
+
+      const corners = [
+        tileRange(0, 0),
+        tileRange(width, 0),
+        tileRange(0, height),
+        tileRange(width, height)
+      ];
+      const cols = corners.map((point) => point.col);
+      const rows = corners.map((point) => point.row);
+      const buffer = 8;
+      const minCol = Math.floor(Math.min(...cols)) - buffer;
+      const maxCol = Math.ceil(Math.max(...cols)) + buffer;
+      const minRow = Math.floor(Math.min(...rows)) - buffer;
+      const maxRow = Math.ceil(Math.max(...rows)) + buffer;
+
+      for (let row = minRow; row <= maxRow; row++) {
+        for (let col = minCol; col <= maxCol; col++) {
+          const cx = mapX + (gridOrigin.x + (col - row) * tileHalf.x) * zoom;
+          const cy = mapY + (gridOrigin.y + (col + row) * tileHalf.y) * zoom;
+          const halfWidth = tileHalf.x * zoom;
+          const halfHeight = tileHalf.y * zoom;
+          const shade = (col + row) % 2 === 0 ? '#192327' : '#162127';
+          gridContext.beginPath();
+          gridContext.moveTo(cx, cy - halfHeight);
+          gridContext.lineTo(cx + halfWidth, cy);
+          gridContext.lineTo(cx, cy + halfHeight);
+          gridContext.lineTo(cx - halfWidth, cy);
+          gridContext.closePath();
+          gridContext.fillStyle = shade;
+          gridContext.fill();
+          gridContext.strokeStyle = 'rgba(69,87,96,0.72)';
+          gridContext.lineWidth = 1;
+          gridContext.stroke();
+        }
+      }
+    }
+
+    function updateMapTransform() {
+      const scaledWidth = mapWidth * zoom;
+      const scaledHeight = mapHeight * zoom;
+      const edgeMargin = 800;
+      const minX = window.innerWidth - scaledWidth - edgeMargin;
+      const maxX = edgeMargin;
+      const minY = window.innerHeight - scaledHeight - edgeMargin;
+      const maxY = edgeMargin;
+      mapX = Math.max(minX, Math.min(maxX, mapX));
+      mapY = Math.max(minY, Math.min(maxY, mapY));
+      worldMap.style.transform = `translate3d(${mapX}px, ${mapY}px, 0) scale(${zoom})`;
+      document.getElementById('zoom-value').textContent = `${Math.round(zoom * 100)}%`;
+      drawDynamicGrid();
+    }
+
+    function centerOn(x, y) {
+      mapX = window.innerWidth / 2 - x * zoom;
+      mapY = window.innerHeight / 2 - y * zoom;
+      updateMapTransform();
+    }
+
+    function setZoom(nextZoom) {
+      const oldZoom = zoom;
+      zoom = Math.max(0.5, Math.min(2.5, nextZoom));
+      const viewportCenterX = window.innerWidth / 2;
+      const viewportCenterY = window.innerHeight / 2;
+      const worldCenterX = (viewportCenterX - mapX) / oldZoom;
+      const worldCenterY = (viewportCenterY - mapY) / oldZoom;
+      mapX = viewportCenterX - worldCenterX * zoom;
+      mapY = viewportCenterY - worldCenterY * zoom;
+      updateMapTransform();
+    }
+
+    function pointerDistance(points) {
+      const [a, b] = points;
+      return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    }
+
+    function stopDragging() {
+      isDragging = false;
+      touchPanPointerId = null;
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function updateHUD() {
+      document.getElementById('cash-val').textContent = '$' + cash.toLocaleString();
+      if (window.GameState) {
+        document.getElementById('gems-val').textContent = Math.floor(window.GameState.state.resources.gems).toLocaleString();
+        document.getElementById('stamina-val').textContent =
+          `${Math.floor(window.GameState.state.resources.stamina)}/${window.GameState.STAMINA_MAX}`;
+        document.getElementById('hq-val').textContent = window.GameState.state.progression.hqLevel;
+        document.getElementById('vip-val').textContent = window.GameState.state.progression.vipLevel;
+      }
+    }
+
+    viewport.addEventListener('pointerdown', (e) => {
+      gestureStartX = e.clientX;
+      gestureStartY = e.clientY;
+      suppressEntityClick = false;
+      activePointers.set(e.pointerId, e);
+
+      if (activePointers.size === 2) {
+        const points = [...activePointers.values()];
+        pinchStartDistance = pointerDistance(points);
+        pinchStartZoom = zoom;
+        isDragging = false;
+      } else if (e.pointerType === 'mouse') {
+        if (e.target.closest('.map-entity') || e.button !== 0 || (e.buttons & 1) !== 1) return;
+        isDragging = true;
+        previousPointerX = e.clientX;
+        previousPointerY = e.clientY;
+      } else if (e.pointerType === 'touch' && !e.target.closest('.map-entity')) {
+        isDragging = true;
+        touchPanPointerId = e.pointerId;
+        previousPointerX = e.clientX;
+        previousPointerY = e.clientY;
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, e);
+
+      if (activePointers.size >= 2) {
+        e.preventDefault();
+        const points = [...activePointers.values()].slice(0, 2);
+        const distance = pointerDistance(points);
+        if (pinchStartDistance > 0) setZoom(pinchStartZoom * (distance / pinchStartDistance));
+        return;
+      }
+
+      if (!isDragging) return;
+      if (e.pointerType === 'mouse' && (e.buttons & 1) !== 1) {
+        stopDragging();
+        return;
+      }
+      if (e.pointerType === 'touch' && touchPanPointerId !== e.pointerId) return;
+      e.preventDefault();
+      const dx = e.clientX - previousPointerX;
+      const dy = e.clientY - previousPointerY;
+      mapX += dx / zoom;
+      mapY += dy / zoom;
+      previousPointerX = e.clientX;
+      previousPointerY = e.clientY;
+      if (Math.hypot(e.clientX - gestureStartX, e.clientY - gestureStartY) > 6) suppressEntityClick = true;
+      updateMapTransform();
+    }, { passive: false });
+
+    function finishPointer(e) {
+      if (Math.hypot(e.clientX - gestureStartX, e.clientY - gestureStartY) > 6) suppressEntityClick = true;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchStartDistance = 0;
+      stopDragging();
+      setTimeout(() => { suppressEntityClick = false; }, 0);
+    }
+
+    window.addEventListener('pointerup', finishPointer);
+    window.addEventListener('pointercancel', finishPointer);
+    window.addEventListener('mouseup', (e) => {
+      if (Math.hypot(e.clientX - gestureStartX, e.clientY - gestureStartY) > 6) suppressEntityClick = true;
+      stopDragging();
+      setTimeout(() => { suppressEntityClick = false; }, 0);
+    });
+    viewport.addEventListener('mouseleave', stopDragging);
+    window.addEventListener('blur', () => {
+      activePointers.clear();
+      stopDragging();
+    });
+    viewport.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      setZoom(zoom * (e.deltaY < 0 ? 1.1 : 0.9));
+    }, { passive: false });
+    document.getElementById('zoom-in').addEventListener('click', () => setZoom(zoom * 1.1));
+    document.getElementById('zoom-out').addEventListener('click', () => setZoom(zoom * 0.9));
+
+    document.querySelectorAll('.map-entity').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (suppressEntityClick) {
+          e.preventDefault();
+          suppressEntityClick = false;
+          return;
+        }
+        if (moveEntity) return;
+        activeEntity = el;
+        modalTitle.textContent = el.dataset.title;
+        modalDesc.textContent = el.dataset.desc;
+        modalAction.textContent = el.dataset.action;
+        modal.classList.add('open');
+      });
+    });
+
+    modalClose.addEventListener('click', () => {
+      modal.classList.remove('open');
+    });
+
+    modalMove.addEventListener('click', () => {
+      if (!activeEntity) return;
+      moveEntity = activeEntity;
+      modal.classList.remove('open');
+      showToast('Move mode: choose a highlighted footprint');
+    });
+
+    worldMap.addEventListener('pointermove', (event) => {
+      if (!moveEntity) return;
+      const point = pointerGridPoint(event);
+      showMovePreview(point.col, point.row);
+    });
+
+    worldMap.addEventListener('pointerleave', () => {
+      if (moveEntity) clearMovePreview();
+    });
+
+    worldMap.addEventListener('pointerup', (event) => {
+      stopDragging();
+      if (!moveEntity) return;
+      event.stopPropagation();
+      const point = pointerGridPoint(event);
+      const footprint = footprintSize(moveEntity);
+      if (!footprintAvailable(point.col, point.row, footprint, moveEntity)) {
+        showToast('Blocked: footprint overlaps');
+        showMovePreview(point.col, point.row);
+        return;
+      }
+      moveEntity.dataset.col = point.col;
+      moveEntity.dataset.row = point.row;
+      positionEntity(moveEntity);
+      clearMovePreview();
+      moveEntity = null;
+      showToast('Placement updated');
+    });
+
+    modalAction.addEventListener('click', () => {
+      if (!activeEntity) return;
+      const reward = Number(activeEntity.dataset.reward || 0);
+      const infGain = Number(activeEntity.dataset.inf || 0);
+      const heatGain = Number(activeEntity.dataset.heat || 0);
+
+      cash += reward;
+      influence += infGain;
+      heat = Math.min(100, heat + heatGain);
+      updateHUD();
+
+      if (reward > 0) {
+        showToast(`+$${reward.toLocaleString()} collected!`);
+      } else if (infGain > 0) {
+        showToast(`+${infGain} Influence gained!`);
+      }
+      modal.classList.remove('open');
+    });
+
+    document.getElementById('btn-center').addEventListener('click', () => {
+      centerOn(gridOrigin.x, gridOrigin.y);
+    });
+
+    document.getElementById('btn-heist').addEventListener('click', () => {
+      const convoy = document.getElementById('convoy');
+      centerOn(parseFloat(convoy.style.left), parseFloat(convoy.style.top));
+    });
+
+    const convoyWaypoints = [
+      { col: 5, row: 4 },
+      { col: 6, row: 4 },
+      { col: 5, row: 3 },
+      { col: 4, row: 4 }
+    ];
+    let wpIndex = 0;
+    setInterval(() => {
+      wpIndex = (wpIndex + 1) % convoyWaypoints.length;
+      const convoy = document.getElementById('convoy');
+      convoy.dataset.col = convoyWaypoints[wpIndex].col;
+      convoy.dataset.row = convoyWaypoints[wpIndex].row;
+      positionEntity(convoy);
+    }, 3200);
+
+    resizeGridCanvas();
+    centerOn(gridOrigin.x, gridOrigin.y);
+    window.addEventListener('resize', () => {
+      resizeGridCanvas();
+      updateMapTransform();
+    });
+  </script>
 </body>
 </html>
