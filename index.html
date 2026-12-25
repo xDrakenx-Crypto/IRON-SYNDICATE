@@ -424,6 +424,71 @@
     #world-drawer.open { display: block; }
     #world-drawer h3 { color: #fbbf24; margin: 0 0 6px; }
     #world-drawer p { color: #cbd5e1; font-size: 0.78rem; margin: 0 0 10px; }
+
+    #events-panel {
+      position: fixed;
+      top: 64px;
+      left: 16px;
+      width: min(390px, calc(100vw - 32px));
+      bottom: 78px;
+      z-index: 170;
+      display: none;
+      overflow: auto;
+      background: rgba(8, 12, 18, 0.96);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    #events-panel.open { display: block; }
+    #events-panel h2, #events-panel h3 { color: #fbbf24; margin: 8px 0; }
+    .event-row { border: 1px solid rgba(148,163,184,.25); border-radius: 8px; padding: 8px; margin: 6px 0; color: #cbd5e1; font-size: .72rem; }
+    .event-row.claimed { opacity: .55; }
+    #report-drawer {
+      position: fixed;
+      right: 16px;
+      bottom: 78px;
+      width: min(380px, calc(100vw - 32px));
+      z-index: 190;
+      display: none;
+      background: rgba(8,12,18,.97);
+      border: 1px solid rgba(251,191,36,.38);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    #report-drawer.open { display: block; }
+    #report-drawer h3 { color:#fbbf24; margin:0 0 6px; }
+    #report-drawer pre { white-space:pre-wrap; color:#cbd5e1; font-size:.72rem; }
+
+    #dev-tools {
+      position: fixed;
+      right: 12px;
+      top: 62px;
+      z-index: 210;
+    }
+
+    #dev-toggle {
+      padding: 7px 9px;
+      background: rgba(127, 29, 29, 0.94);
+      border-color: #f87171;
+    }
+
+    #dev-panel {
+      position: absolute;
+      right: 0;
+      top: 38px;
+      width: 240px;
+      max-height: calc(100vh - 110px);
+      overflow: auto;
+      display: none;
+      background: rgba(8, 12, 18, 0.98);
+      border: 1px solid #f87171;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    #dev-panel.open { display: grid; gap: 7px; }
+    #dev-panel h3 { margin: 0 0 2px; color: #f87171; font-size: .85rem; }
+    #dev-panel .action-btn { width: 100%; padding: 7px 8px; }
   </style>
 </head>
 <body>
@@ -557,9 +622,43 @@
     <button class="action-btn" id="world-drawer-close">Close</button>
   </aside>
 
+  <section id="events-panel" aria-label="Shop and events">
+    <h2>Shop & Events</h2>
+    <h3>Syndicate Pass</h3>
+    <div id="pass-summary" class="event-row"></div>
+    <button class="action-btn" id="pass-free-claim">Claim Free Tier</button>
+    <button class="action-btn" id="pass-paid-open">View Paid Tier</button>
+    <h3>Starter & Skin Bundles</h3>
+    <div id="bundle-list"></div>
+    <h3>7-Day Login</h3>
+    <div id="login-list"></div>
+    <h3>Daily Quests</h3>
+    <div id="quest-list"></div>
+  </section>
+
+  <aside id="report-drawer" aria-label="Battle and heist report">
+    <h3 id="report-title">Report</h3>
+    <pre id="report-content"></pre>
+    <button class="action-btn" id="report-close">Close</button>
+  </aside>
+
+  <div id="dev-tools">
+    <button class="action-btn" id="dev-toggle" type="button">DEV</button>
+    <div id="dev-panel" aria-label="Developer tools">
+      <h3>Developer Tools</h3>
+      <button class="action-btn" data-dev="grant">+100k Resources / 10k Gems</button>
+      <button class="action-btn" data-dev="timers">Complete Active Timers</button>
+      <button class="action-btn" data-dev="stamina">Refill Stamina</button>
+      <button class="action-btn" data-dev="bunkers">Unlock/Toggle Casino Bunkers</button>
+      <button class="action-btn" data-dev="reset">Reset Save</button>
+    </div>
+  </div>
+
   <script src="state.js"></script>
   <script src="worldSystems.js"></script>
   <script src="baseSystems.js"></script>
+  <script src="shopAndEvents.js"></script>
+  <script src="devTools.js"></script>
   <script>
     const viewport = document.getElementById('viewport');
     const worldMap = document.getElementById('world-map');
