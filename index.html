@@ -272,7 +272,11 @@
       transform: translateX(-50%);
       display: flex;
       gap: 10px;
-      z-index: 100;
+      z-index: 106;
+    }
+
+    #hud-top {
+      z-index: 106;
     }
 
     #hud-bottom .action-btn {
@@ -538,6 +542,40 @@
     #offline-modal.open { display:block; }
     #offline-modal h3 { color:#fbbf24; margin:0 0 8px; }
     #offline-modal p { color:#cbd5e1; font-size:.78rem; }
+
+    .global-panel-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 105;
+      display: none;
+      background: rgba(2, 6, 12, 0.18);
+    }
+    .global-panel-backdrop.visible { display: block; }
+    .global-panel-close {
+      position: sticky;
+      top: 8px;
+      float: right;
+      z-index: 300;
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      margin: 0 0 4px 8px;
+      border: 1px solid rgba(226,232,240,.42);
+      border-radius: 10px;
+      background: #334155;
+      color: #fff;
+      font-size: 1.55rem;
+      line-height: 1;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,.55);
+    }
+    #modal .global-panel-close,
+    #offline-modal .global-panel-close {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+    }
   </style>
 </head>
 <body>
@@ -976,6 +1014,11 @@
       }
     }
 
+    window.addEventListener('gamestate-changed', () => {
+      if (window.GameState) cash = Number(window.GameState.state.resources.cash || 0);
+      updateHUD();
+    });
+
     viewport.addEventListener('pointerdown', (e) => {
       gestureStartX = e.clientX;
       gestureStartY = e.clientY;
@@ -1162,6 +1205,95 @@
       resizeGridCanvas();
       updateMapTransform();
     });
+
+    (() => {
+      const panelIds = [
+        'base-panel', 'world-drawer', 'events-panel', 'report-drawer',
+        'alliance-panel', 'liveops-panel', 'leaderboard-panel', 'modal',
+        'offline-modal'
+      ];
+      const backdrop = document.createElement('div');
+      backdrop.className = 'global-panel-backdrop';
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(backdrop);
+
+      function panels() {
+        return panelIds.map((id) => document.getElementById(id)).filter(Boolean);
+      }
+
+      function closePanel(panel) {
+        if (!panel) return;
+        panel.classList.remove('open');
+        if (panel.id === 'base-panel') {
+          const toggle = document.getElementById('base-view-toggle');
+          if (toggle && toggle.textContent === 'WORLD MAP') toggle.click();
+        }
+        syncBackdrop();
+      }
+
+      function closeAll(except = null) {
+        panels().forEach((panel) => {
+          if (panel !== except) closePanel(panel);
+        });
+        syncBackdrop();
+      }
+
+      function syncBackdrop() {
+        const open = panels().some((panel) => panel.classList.contains('open'));
+        backdrop.classList.toggle('visible', open);
+      }
+
+      function ensureCloseButtons() {
+        panels().forEach((panel) => {
+          panel.querySelectorAll(':scope > .global-panel-close').forEach((close, index) => {
+            if (index > 0) close.remove();
+          });
+          if (panel.querySelector(':scope > .global-panel-close')) return;
+          const close = document.createElement('button');
+          close.type = 'button';
+          close.className = 'global-panel-close';
+          close.setAttribute('aria-label', 'Close');
+          close.textContent = '×';
+          close.addEventListener('click', () => closePanel(panel));
+          panel.insertBefore(close, panel.firstChild);
+        });
+      }
+
+      ensureCloseButtons();
+      const observer = new MutationObserver(() => {
+        ensureCloseButtons();
+        syncBackdrop();
+      });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+
+      backdrop.addEventListener('click', () => closeAll());
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const open = panels().filter((panel) => panel.classList.contains('open'));
+        if (open.length) closePanel(open[open.length - 1]);
+      });
+
+      const dockPanelTargets = {
+        'base-view-toggle': 'base-panel',
+        'events-panel': 'events-panel',
+        'alliance-toggle': 'alliance-panel',
+        'bounties-nav': 'liveops-panel',
+        'leaderboard-nav': 'leaderboard-panel'
+      };
+
+      document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('#hud-bottom button, #hud-top button');
+        if (!trigger) return;
+        let targetId = dockPanelTargets[trigger.id];
+        if (trigger.textContent.includes('SHOP / EVENTS')) targetId = 'events-panel';
+        if (!targetId) return;
+        const target = document.getElementById(targetId);
+        closeAll(target && target.classList.contains('open') ? target : null);
+      }, true);
+
+      window.closeAllUIPanels = closeAll;
+      syncBackdrop();
+    })();
   </script>
 </body>
 </html>

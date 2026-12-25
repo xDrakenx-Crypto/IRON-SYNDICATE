@@ -10,206 +10,278 @@
     const gs = window.GameState;
     const state = gs.state;
     state.shopEvents = state.shopEvents || {};
-    state.shopEvents.pass = state.shopEvents.pass || { xp: 0, paidUnlocked: false, claimedFree: [], claimedPaid: [] };
-    state.shopEvents.bundles = state.shopEvents.bundles || {};
-    state.shopEvents.login = state.shopEvents.login || { startDate: null, claimedDays: [] };
-    state.shopEvents.quests = state.shopEvents.quests || {};
+    state.shopEvents.launch = state.shopEvents.launch || {
+      purchased: {},
+      dailySupplyDate: null,
+      inventory: { speed5: 0, speed15: 0, staminaRefills: 0 },
+      crownBonusClaimed: false,
+      growthClaimed: []
+    };
+
+    const launch = state.shopEvents.launch;
+    launch.purchased = launch.purchased || {};
+    launch.inventory = launch.inventory || { speed5: 0, speed15: 0, staminaRefills: 0 };
+    launch.growthClaimed = launch.growthClaimed || [];
 
     const eventsPanel = document.getElementById('events-panel');
-    const reportDrawer = document.getElementById('report-drawer');
-    if (!reportDrawer) return;
+    if (!eventsPanel) return;
 
-    const bundles = [
-      { id: 'starter-099', price: '$0.99', label: 'Starter Cache', gems: 500, cash: 50000 },
-      { id: 'starter-299', price: '$2.99', label: 'Starter Crate', gems: 1800, cash: 150000 },
-      { id: 'vehicle-299', price: '$2.99', label: 'Vehicle Skin Kit', skin: 'neon' },
-      { id: 'starter-499', price: '$4.99', label: 'Syndicate Starter', gems: 3500, cash: 300000 },
-      { id: 'vehicle-499', price: '$4.99', label: 'Premium Vehicle Skin', skin: 'gold' }
+    const packs = [
+      { id: 'starter', name: 'Starter Pack', price: '$0.99', crowns: 500, cash: 50000, speed15: 2, staminaRefills: 1, oneTime: true },
+      { id: 'growth', name: 'Growth Fund', price: '$4.99', crowns: 2000, oneTime: true },
+      { id: 'daily', name: 'Daily Syndicate Supply', price: '$1.99', crowns: 300, cash: 25000, staminaRefills: 2 }
+    ];
+    const crownBundles = [
+      { crowns: 300, price: '$2.99' },
+      { crowns: 1200, price: '$9.99' },
+      { crowns: 3000, price: '$19.99' },
+      { crowns: 6500, price: '$39.99', firstTimeBonus: true }
+    ];
+    const growthMilestones = [
+      { hq: 2, crowns: 500, cash: 25000 },
+      { hq: 3, crowns: 750, cash: 50000 },
+      { hq: 5, crowns: 1500, cash: 100000 }
     ];
 
-    const questDefs = [
-      { id: 'collect-cash', name: 'Collect 25,000 cash', target: 25000, progressKey: 'cashCollected' },
-      { id: 'spend-stamina', name: 'Spend 30 stamina', target: 30, progressKey: 'staminaSpent' },
-      { id: 'run-heist', name: 'Complete 1 convoy heist', target: 1, progressKey: 'heists' },
-      { id: 'capture-bunker', name: 'Capture 1 casino bunker', target: 1, progressKey: 'bunkers' },
-      { id: 'upgrade-hq', name: 'Complete 1 HQ upgrade', target: 1, progressKey: 'hqUpgrades' }
-    ];
+    function toast(message) {
+      let toastElement = document.getElementById('toast');
+      if (!toastElement) {
+        toastElement = document.createElement('div');
+        toastElement.id = 'toast';
+        toastElement.className = 'toast';
+        document.body.appendChild(toastElement);
+      }
+      toastElement.textContent = message;
+      toastElement.classList.add('show');
+      clearTimeout(toastElement._hideTimer);
+      toastElement._hideTimer = setTimeout(() => toastElement.classList.remove('show'), 2200);
+    }
 
-    function grantLedger(transactionId, grants) {
-      state.shopEvents.ledger = state.shopEvents.ledger || [];
-      if (state.shopEvents.ledger.some((entry) => entry.id === transactionId)) return false;
-      Object.keys(grants).forEach((key) => {
-        if (key === 'gems' || key === 'cash' || key === 'steel' || key === 'fuel' || key === 'stamina') {
-          state.resources[key] = (state.resources[key] || 0) + grants[key];
-        }
-        if (key === 'skin') {
-          if (!state.activeRig.ownedSkins.some((skin) => skin.id === grants[key])) {
-            state.activeRig.ownedSkins.push({
-              id: grants[key],
-              name: grants[key] === 'gold' ? 'Gold' : 'Neon',
-              accent: grants[key] === 'gold' ? '#fbbf24' : '#37e9ff',
-              marchSpeedBonus: grants[key] === 'gold' ? 4 : 2,
-              atkBonus: grants[key] === 'gold' ? 3 : 1
-            });
-          }
-        }
-      });
-      state.shopEvents.ledger.push({ id: transactionId, grants, grantedAt: Date.now() });
+    function saveAndUpdate(message) {
       gs.saveState();
-      return true;
+      window.dispatchEvent(new CustomEvent('gamestate-changed'));
+      if (message) toast(message);
+      render();
     }
 
-    function ensureLogin() {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (!state.shopEvents.login.startDate) state.shopEvents.login.startDate = today.getTime();
-      const elapsedDays = Math.floor((today.getTime() - state.shopEvents.login.startDate) / 86400000);
-      const dayIndex = Math.min(6, Math.max(0, elapsedDays));
-      return dayIndex;
+    function todayKey() {
+      const date = new Date();
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     }
 
-    function ensureQuests() {
-      questDefs.forEach((quest) => {
-        state.shopEvents.quests[quest.id] = state.shopEvents.quests[quest.id] || { progress: 0, claimed: false };
-      });
-    }
-
-    function renderLogin() {
-      const container = document.getElementById('login-list');
-      const dayIndex = ensureLogin();
-      container.innerHTML = '';
-      for (let day = 0; day < 7; day++) {
-        const claimed = state.shopEvents.login.claimedDays.includes(day);
-        const row = document.createElement('div');
-        row.className = `event-row${claimed ? ' claimed' : ''}`;
-        row.textContent = `Day ${day + 1} · ${day === 6 ? 'Legendary cache' : `${100 + day * 50} gems`}`;
-        if (day === dayIndex && !claimed) {
-          const button = document.createElement('button');
-          button.className = 'action-btn';
-          button.textContent = 'Claim';
-          button.addEventListener('click', () => {
-            grantLedger(`login-${day}-${state.shopEvents.login.startDate}`, day === 6 ? { gems: 500, cash: 100000 } : { gems: 100 + day * 50 });
-            state.shopEvents.login.claimedDays.push(day);
-            gs.saveState();
-            renderLogin();
-          });
-          row.appendChild(button);
-        }
-        container.appendChild(row);
+    function addResource(resource, amount) {
+      if (resource === 'stamina') {
+        state.resources.stamina = Math.min(gs.STAMINA_MAX, (state.resources.stamina || 0) + amount);
+      } else {
+        gs.addResource(resource, amount);
       }
     }
 
-    function renderQuests() {
-      ensureQuests();
-      const container = document.getElementById('quest-list');
-      container.innerHTML = '';
-      questDefs.forEach((quest) => {
-        const questState = state.shopEvents.quests[quest.id];
-        const row = document.createElement('div');
-        row.className = `event-row${questState.claimed ? ' claimed' : ''}`;
-        row.textContent = `${quest.name} · ${Math.min(questState.progress, quest.target)}/${quest.target}`;
-        if (questState.progress >= quest.target && !questState.claimed) {
-          const button = document.createElement('button');
-          button.className = 'action-btn';
-          button.textContent = 'Claim';
-          button.addEventListener('click', () => {
-            questState.claimed = true;
-            grantLedger(`quest-${quest.id}-${new Date().toISOString().slice(0, 10)}`, { gems: 75 });
-            gs.saveState();
-            renderQuests();
-          });
-          row.appendChild(button);
-        }
-        container.appendChild(row);
+    function render() {
+      renderPacks();
+      renderCrowns();
+      renderSpend();
+      renderEvents();
+    }
+
+    function packCard(pack) {
+      const purchased = !!launch.purchased[pack.id];
+      const dailyClaimed = pack.id === 'daily' && launch.dailySupplyDate === todayKey();
+      const unavailable = (pack.oneTime && purchased) || dailyClaimed;
+      const details = [
+        pack.crowns ? `${pack.crowns.toLocaleString()} Crowns` : null,
+        pack.cash ? `$${pack.cash.toLocaleString()} Cash` : null,
+        pack.speed15 ? `${pack.speed15}x 15m Speed-Ups` : null,
+        pack.staminaRefills ? `${pack.staminaRefills}x Stamina Refill${pack.staminaRefills > 1 ? 's' : ''}` : null
+      ].filter(Boolean).join(' · ');
+      return `<article class="shop-card">
+        <div class="shop-card-heading"><strong>${pack.name}</strong><span>${pack.price}</span></div>
+        <p>${details || '2,000 Crowns + HQ milestone payouts'}</p>
+        ${pack.id === 'growth' ? '<div class="shop-milestones">Milestones: HQ 2 · HQ 3 · HQ 5</div>' : ''}
+        <button class="shop-buy" data-pack="${pack.id}" ${unavailable ? 'disabled' : ''}>${unavailable ? 'PURCHASED' : 'BUY'}</button>
+      </article>`;
+    }
+
+    function renderPacks() {
+      const container = document.getElementById('shop-packs');
+      if (!container) return;
+      container.innerHTML = packs.map(packCard).join('');
+      container.querySelectorAll('[data-pack]').forEach((button) => {
+        button.addEventListener('click', () => purchasePack(button.dataset.pack));
       });
     }
 
-    function renderBundles() {
-      const container = document.getElementById('bundle-list');
-      container.innerHTML = '';
-      bundles.forEach((bundle) => {
-        const row = document.createElement('div');
-        row.className = 'event-row';
-        row.textContent = `${bundle.label} · ${bundle.price}`;
-        const button = document.createElement('button');
-        button.className = 'action-btn';
-        button.textContent = state.shopEvents.bundles[bundle.id] ? 'Granted' : 'Purchase';
-        button.disabled = !!state.shopEvents.bundles[bundle.id];
+    function purchasePack(id) {
+      const pack = packs.find((entry) => entry.id === id);
+      if (!pack) return;
+      if (pack.oneTime && launch.purchased[id]) {
+        toast('Already purchased');
+        return;
+      }
+      if (id === 'daily' && launch.dailySupplyDate === todayKey()) {
+        toast('Daily supply already purchased');
+        return;
+      }
+
+      if (pack.crowns) addResource('gems', pack.crowns);
+      if (pack.cash) addResource('cash', pack.cash);
+      if (pack.speed15) launch.inventory.speed15 = (launch.inventory.speed15 || 0) + pack.speed15;
+      if (pack.staminaRefills) launch.inventory.staminaRefills = (launch.inventory.staminaRefills || 0) + pack.staminaRefills;
+      if (pack.oneTime) launch.purchased[id] = true;
+      if (id === 'daily') launch.dailySupplyDate = todayKey();
+      saveAndUpdate(`${pack.name} purchased`);
+    }
+
+    function renderCrowns() {
+      const container = document.getElementById('shop-crowns');
+      if (!container) return;
+      container.innerHTML = `<div class="shop-crown-grid">${crownBundles.map((bundle) => `
+        <article class="shop-card crown-card">
+          ${bundle.firstTimeBonus ? '<span class="shop-badge">+First-Time Bonus</span>' : ''}
+          <div class="crown-count">♛ ${bundle.crowns.toLocaleString()}</div>
+          <strong>Crowns</strong>
+          <button class="shop-buy" data-crowns="${bundle.crowns}" data-bonus="${bundle.firstTimeBonus ? '1' : '0'}">${bundle.price}</button>
+        </article>`).join('')}</div>`;
+      container.querySelectorAll('[data-crowns]').forEach((button) => {
         button.addEventListener('click', () => {
-          const grants = {};
-          if (bundle.gems) grants.gems = bundle.gems;
-          if (bundle.cash) grants.cash = bundle.cash;
-          if (bundle.skin) grants.skin = bundle.skin;
-          if (grantLedger(`bundle-${bundle.id}`, grants)) {
-            state.shopEvents.bundles[bundle.id] = true;
-            gs.saveState();
-            renderBundles();
+          const base = Number(button.dataset.crowns);
+          let granted = base;
+          if (button.dataset.bonus === '1' && !launch.crownBonusClaimed) {
+            granted += base;
+            launch.crownBonusClaimed = true;
           }
+          addResource('gems', granted);
+          saveAndUpdate(`+${granted.toLocaleString()} Crowns`);
         });
-        row.appendChild(button);
-        container.appendChild(row);
       });
     }
 
-    function renderPass() {
-      document.getElementById('pass-summary').textContent =
-        `Pass XP ${state.shopEvents.pass.xp} · Paid tier ${state.shopEvents.pass.paidUnlocked ? 'Unlocked' : 'Locked'}`;
-    }
-
-    document.getElementById('pass-free-claim').addEventListener('click', () => {
-      const level = Math.floor(state.shopEvents.pass.xp / 100);
-      if (state.shopEvents.pass.claimedFree.includes(level)) return;
-      state.shopEvents.pass.claimedFree.push(level);
-      grantLedger(`pass-free-${level}`, { cash: 10000 + level * 1000 });
-      gs.saveState();
-      renderPass();
-    });
-
-    document.getElementById('pass-paid-open').addEventListener('click', () => {
-      state.shopEvents.pass.paidUnlocked = !state.shopEvents.pass.paidUnlocked;
-      gs.saveState();
-      renderPass();
-    });
-
-    function showReport(title, content) {
-      document.getElementById('report-title').textContent = title;
-      document.getElementById('report-content').textContent = content;
-      reportDrawer.classList.add('open');
-    }
-
-    document.getElementById('report-close').addEventListener('click', () => reportDrawer.classList.remove('open'));
-
-    window.addEventListener('click', (event) => {
-      const entity = event.target.closest('.map-entity');
-      if (!entity || !['squad', 'convoy', 'casino', 'fuel-pit', 'steel-salvage'].includes(entity.id)) return;
-      showReport(
-        entity.dataset.title || 'World Report',
-        `${entity.dataset.title || entity.id}\nReady for inspect/action.\nUse the target drawer for live actions.`
-      );
-    });
-
-    window.ShopAndEvents = {
-      grantLedger,
-      showReport,
-      render: () => {
-        renderPass();
-        renderBundles();
-        renderLogin();
-        renderQuests();
+    function spendCrowns(cost, onAfford, label) {
+      if ((state.resources.gems || 0) < cost) {
+        toast('Not enough Crowns');
+        return;
       }
-    };
+      state.resources.gems -= cost;
+      onAfford();
+      saveAndUpdate(label);
+    }
+
+    function renderSpend() {
+      const container = document.getElementById('shop-spend');
+      if (!container) return;
+      container.innerHTML = `
+        <div class="shop-spend-grid">
+          <article class="shop-card"><strong>Refill +60 Stamina</strong><p>Instant stamina top-up</p><button class="shop-buy" data-spend="stamina">100 Crowns</button></article>
+          <article class="shop-card"><strong>1x 5m Speed-Up</strong><p>Inventory: ${launch.inventory.speed5 || 0}</p><button class="shop-buy" data-spend="speed5">50 Crowns</button></article>
+          <article class="shop-card"><strong>1x 15m Speed-Up</strong><p>Inventory: ${launch.inventory.speed15 || 0}</p><button class="shop-buy" data-spend="speed15">120 Crowns</button></article>
+          <article class="shop-card"><strong>$50,000 Cash Crate</strong><p>Instant cash grant</p><button class="shop-buy" data-spend="cashcrate">150 Crowns</button></article>
+        </div>`;
+      container.querySelector('[data-spend="stamina"]').addEventListener('click', () => spendCrowns(100, () => addResource('stamina', 60), '+60 Stamina'));
+      container.querySelector('[data-spend="speed5"]').addEventListener('click', () => spendCrowns(50, () => launch.inventory.speed5 = (launch.inventory.speed5 || 0) + 1, '5m Speed-Up purchased'));
+      container.querySelector('[data-spend="speed15"]').addEventListener('click', () => spendCrowns(120, () => launch.inventory.speed15 = (launch.inventory.speed15 || 0) + 1, '15m Speed-Up purchased'));
+      container.querySelector('[data-spend="cashcrate"]').addEventListener('click', () => spendCrowns(150, () => addResource('cash', 50000), '$50,000 Cash Crate purchased'));
+    }
+
+    function renderEvents() {
+      const container = document.getElementById('shop-events');
+      if (!container) return;
+      const growthPurchased = !!launch.purchased.growth;
+      const milestoneHtml = growthMilestones.map((milestone) => {
+        const unlocked = growthPurchased && (state.progression.hqLevel || 1) >= milestone.hq;
+        const claimed = launch.growthClaimed.includes(milestone.hq);
+        return `<article class="shop-card">
+          <strong>HQ ${milestone.hq} Milestone</strong>
+          <p>${milestone.crowns.toLocaleString()} Crowns · $${milestone.cash.toLocaleString()} Cash</p>
+          <button class="shop-buy" data-growth="${milestone.hq}" ${!unlocked || claimed ? 'disabled' : ''}>${claimed ? 'CLAIMED' : unlocked ? 'CLAIM' : 'LOCKED'}</button>
+        </article>`;
+      }).join('');
+      container.innerHTML = `<h3>Growth Fund Milestones</h3><div class="shop-spend-grid">${milestoneHtml}</div>`;
+      container.querySelectorAll('[data-growth]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const hq = Number(button.dataset.growth);
+          const milestone = growthMilestones.find((entry) => entry.hq === hq);
+          if (!milestone || launch.growthClaimed.includes(hq) || !launch.purchased.growth || (state.progression.hqLevel || 1) < hq) return;
+          addResource('gems', milestone.crowns);
+          addResource('cash', milestone.cash);
+          launch.growthClaimed.push(hq);
+          saveAndUpdate(`HQ ${hq} milestone claimed`);
+        });
+      });
+    }
+
+    function buildModal() {
+      eventsPanel.innerHTML = `
+        <div class="shop-modal-header">
+          <h2>Shop & Events</h2>
+        </div>
+        <div class="shop-tabs" role="tablist">
+          <button class="shop-tab active" data-tab="packs">Packs</button>
+          <button class="shop-tab" data-tab="crowns">Crowns</button>
+          <button class="shop-tab" data-tab="spend">Stamina &amp; Speed-Ups</button>
+          <button class="shop-tab" data-tab="events">Events</button>
+        </div>
+        <div class="shop-scroll">
+          <section class="shop-tab-panel active" data-panel="packs"><div id="shop-packs" class="shop-pack-list"></div></section>
+          <section class="shop-tab-panel" data-panel="crowns"><div id="shop-crowns"></div></section>
+          <section class="shop-tab-panel" data-panel="spend"><div id="shop-spend"></div></section>
+          <section class="shop-tab-panel" data-panel="events"><div id="shop-events"></div></section>
+        </div>`;
+
+      eventsPanel.querySelectorAll('.shop-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          eventsPanel.querySelectorAll('.shop-tab').forEach((item) => item.classList.toggle('active', item === tab));
+          eventsPanel.querySelectorAll('.shop-tab-panel').forEach((panel) => panel.classList.toggle('active', panel.dataset.panel === tab.dataset.tab));
+        });
+      });
+    }
+
+    buildModal();
+
+    const style = document.createElement('style');
+    style.textContent = `
+      #events-panel { overflow:hidden; padding:0; }
+      .shop-modal-header { display:flex; align-items:center; justify-content:space-between; padding:12px 14px 8px; }
+      .shop-modal-header h2 { margin:0!important; }
+      .shop-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:0 10px 8px; }
+      .shop-tab { min-height:44px; border:1px solid rgba(148,163,184,.28); border-radius:8px; background:#172033; color:#cbd5e1; font-size:.62rem; font-weight:800; cursor:pointer; }
+      .shop-tab.active { background:#334155; border-color:#fbbf24; color:#fff; }
+      .shop-scroll { height:calc(100% - 104px); overflow-y:auto; overscroll-behavior:contain; padding:8px 10px 14px; }
+      .shop-tab-panel { display:none; }
+      .shop-tab-panel.active { display:block; }
+      .shop-pack-list,.shop-spend-grid { display:grid; gap:8px; }
+      .shop-card { position:relative; display:grid; gap:7px; padding:12px; border:1px solid rgba(148,163,184,.28); border-radius:12px; background:rgba(30,41,59,.82); color:#e2e8f0; }
+      .shop-card p,.shop-milestones { color:#94a3b8; font-size:.72rem; line-height:1.35; }
+      .shop-card-heading { display:flex; justify-content:space-between; gap:8px; }
+      .shop-card-heading strong { color:#fff; }
+      .shop-card-heading span { color:#facc15; font-weight:900; white-space:nowrap; }
+      .shop-buy { min-height:48px; border:1px solid #f59e0b; border-radius:9px; background:linear-gradient(135deg,#b45309,#dc2626); color:#fff; font-weight:900; letter-spacing:.5px; cursor:pointer; }
+      .shop-buy:disabled { border-color:#475569; background:#334155; color:#94a3b8; opacity:.85; }
+      .shop-crown-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .crown-card { text-align:center; }
+      .crown-count { font-size:1.15rem; font-weight:900; color:#facc15; }
+      .shop-badge { justify-self:start; padding:3px 6px; border-radius:999px; background:#7c2d12; color:#fed7aa; font-size:.58rem; font-weight:900; }
+      @media (max-width:520px) { #events-panel { left:8px; width:calc(100vw - 16px); } .shop-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); } .shop-scroll { height:calc(100% - 148px); } }
+    `;
+    document.head.appendChild(style);
 
     const hudEvents = document.createElement('button');
     hudEvents.className = 'action-btn';
     hudEvents.type = 'button';
     hudEvents.textContent = 'SHOP / EVENTS';
     hudEvents.addEventListener('click', () => eventsPanel.classList.toggle('open'));
-    document.getElementById('hud-bottom').appendChild(hudEvents);
+    const hudBottom = document.getElementById('hud-bottom');
+    if (hudBottom) hudBottom.appendChild(hudEvents);
 
-    renderPass();
-    renderBundles();
-    renderLogin();
-    renderQuests();
+    window.ShopAndEvents = {
+      grantLedger: () => false,
+      showReport: () => {},
+      render
+    };
+
+    render();
+
+    const reportClose = document.getElementById('report-close');
+    if (reportClose) reportClose.addEventListener('click', () => document.getElementById('report-drawer').classList.remove('open'));
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
