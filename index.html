@@ -69,41 +69,39 @@
       left: 0;
       right: 0;
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 5px;
-      min-height: 46px;
-      padding: calc(env(safe-area-inset-top, 0px) + 4px) 6px 4px;
-      background: rgba(15, 23, 42, 0.94);
-      backdrop-filter: blur(8px);
+      padding: 12px 16px;
+      background: #0f172a;
       z-index: 9999;
       pointer-events: none;
     }
 
     .hud-brand {
-      display: none;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 2px;
+      color: #fbbf24;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
     }
 
     .hud-stats {
       display: flex;
-      flex: 1 1 auto;
-      min-width: 0;
-      gap: 3px;
+      gap: 10px;
       pointer-events: auto;
-      flex-wrap: nowrap;
     }
 
     .stat-pill {
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(15, 20, 28, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 999px;
-      padding: 3px 5px;
-      min-height: 28px;
-      font-size: 0.66rem;
-      font-weight: 900;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 2px;
-      white-space: nowrap;
+      gap: 6px;
+      backdrop-filter: blur(6px);
     }
 
     .stat-cash { color: #4ade80; }
@@ -272,31 +270,17 @@
 
     #hud-bottom {
       position: fixed;
-      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 5px;
-      padding: 4px;
-      background: rgba(15,23,42,.94);
-      border: 1px solid rgba(148,163,184,.18);
-      border-radius: 14px;
-      backdrop-filter: blur(8px);
+      gap: 10px;
+      background: #0f172a;
       z-index: 9999;
       isolation: isolate;
     }
 
     #hud-bottom .action-btn {
-      position: relative;
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      width: 48px;
-      height: 48px;
-      flex: 0 0 48px;
-      padding: 3px 2px;
-      border-radius: 11px;
       background: rgba(30, 41, 59, 0.94);
       border-color: rgba(148, 163, 184, 0.28);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
@@ -309,64 +293,22 @@
       box-shadow: 0 8px 26px rgba(234, 179, 8, 0.24), 0 8px 24px rgba(0, 0, 0, 0.58);
     }
 
-    .dock-icon {
-      font-size: 1.05rem;
-      line-height: 1;
-    }
-    .dock-label {
-      margin-top: 2px;
-      max-width: 46px;
-      overflow: hidden;
-      font-size: .48rem;
-      line-height: 1;
-      letter-spacing: 0;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    #hud-top #leaderboard-nav {
-      height: 30px;
-      min-height: 30px;
-      width: auto;
-      min-width: 54px;
-      padding: 3px 5px;
-      font-size: .58rem;
-      white-space: nowrap;
-      pointer-events: auto;
-    }
-    #fullscreen-toggle {
-      width: 30px;
-      height: 30px;
-      min-width: 30px;
-      padding: 0;
-      font-size: .9rem;
-      pointer-events: auto;
-    }
-
     .zoom-controls {
-      position: absolute;
-      left: 0;
-      bottom: calc(100% + 6px);
       display: flex;
       align-items: center;
-      gap: 2px;
-      padding: 3px;
-      border: 1px solid rgba(148,163,184,.25);
-      border-radius: 999px;
-      background: rgba(15,23,42,.96);
+      gap: 6px;
     }
 
     .zoom-controls .action-btn {
-      min-width: 26px;
-      height: 26px;
-      padding: 2px 5px;
-      font-size: .62rem;
+      min-width: 38px;
+      padding: 8px 10px;
     }
 
     #zoom-value {
-      min-width: 38px;
+      min-width: 52px;
       text-align: center;
       color: #f8fafc;
-      font-size: .62rem;
+      font-size: 0.72rem;
       font-weight: 800;
     }
 
@@ -680,64 +622,75 @@
 
     @media (max-width: 600px) {
       #hud-top {
-        min-height: 38px;
-        flex-wrap: nowrap;
-        gap: 3px;
-        padding: calc(env(safe-area-inset-top, 0px) + 3px) 3px 3px;
+        min-height: 82px;
+        flex-wrap: wrap;
+        align-content: center;
+        gap: 5px 8px;
+        padding: 6px 8px 8px;
         overflow: hidden;
       }
 
       .hud-brand {
-        display: none;
+        width: 100%;
+        font-size: 0.82rem;
+        line-height: 1;
+        letter-spacing: 1.4px;
       }
 
       .hud-stats {
-        width: auto;
-        flex: 1 1 auto;
-        flex-wrap: nowrap;
-        gap: 2px;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 4px;
         min-width: 0;
       }
 
       .hud-stats .stat-pill,
       #hud-top > .action-btn {
-        min-height: 28px;
-        padding: 3px 4px;
-        font-size: .58rem;
+        min-height: 26px;
+        padding: 3px 7px;
+        font-size: 0.66rem;
         line-height: 1;
       }
 
       #fullscreen-toggle {
-        width: 30px;
-        height: 30px;
-        min-width: 30px;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
         padding: 0;
-        font-size: .9rem;
+        font-size: 1.15rem;
       }
 
       #hud-bottom {
-        left: 50%;
-        right: auto;
-        max-width: calc(100vw - 8px);
-        width: max-content;
-        transform: translateX(-50%);
-        justify-content: center;
-        overflow: visible;
+        left: 8px;
+        right: 8px;
+        width: auto;
+        transform: none;
+        justify-content: flex-start;
+        overflow-x: auto;
+        overflow-y: hidden;
         flex-wrap: nowrap;
-        gap: 3px;
-        padding: 3px;
+        gap: 6px;
+        padding: 4px 2px 6px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
       }
 
-      #hud-bottom .action-btn {
-        width: 46px;
-        height: 46px;
-        flex-basis: 46px;
-        font-size: .52rem;
+      #hud-bottom .zoom-controls {
+        flex: 0 0 auto;
+      }
+
+      #hud-bottom .action-btn,
+      #hud-bottom .zoom-controls .action-btn {
+        flex: 0 0 auto;
+        min-width: max-content;
+        padding: 7px 9px;
+        font-size: 0.68rem;
+        white-space: nowrap;
       }
 
       #zoom-value {
-        min-width: 38px;
-        font-size: .62rem;
+        min-width: 44px;
+        font-size: 0.68rem;
       }
     }
 
@@ -756,9 +709,9 @@
   <div id="hud-top">
     <div class="hud-brand">IRON SYNDICATE</div>
     <div class="hud-stats">
-      <div class="stat-pill stat-cash"><span>💵</span><span id="cash-val">$250K</span></div>
-      <div class="stat-pill stat-influence"><span>👑</span><span id="gems-val">100</span></div>
-      <div class="stat-pill"><span>⚡</span><span id="stamina-val">120</span></div>
+      <div class="stat-pill stat-cash">💵 <span id="cash-val">$250,000</span></div>
+      <div class="stat-pill stat-influence">👑 <span id="gems-val">100</span></div>
+      <div class="stat-pill">⚡ <span id="stamina-val">120/120</span></div>
       <div class="stat-pill">HQ <span id="hq-val">1</span></div>
       <div class="stat-pill">VIP <span id="vip-val">1</span></div>
     </div>
@@ -856,14 +809,14 @@
   </div>
 
   <div id="hud-bottom">
-    <button class="action-btn" id="base-view-toggle" type="button"><span class="dock-icon">🏠</span><span class="dock-label">Base</span></button>
+    <button class="action-btn" id="base-view-toggle" type="button">BASE</button>
     <div class="zoom-controls" aria-label="Map zoom controls">
       <button class="action-btn" id="zoom-out" type="button">−</button>
       <span id="zoom-value">55%</span>
       <button class="action-btn" id="zoom-in" type="button">+</button>
     </div>
-    <button class="action-btn" id="btn-center"><span class="dock-icon">🗺️</span><span class="dock-label">Map</span></button>
-    <button class="action-btn primary" id="btn-heist"><span class="dock-icon">🚛</span><span class="dock-label">Convoy</span></button>
+    <button class="action-btn" id="btn-center">Center Map</button>
+    <button class="action-btn primary" id="btn-heist">Locate Convoy</button>
   </div>
 
   <section id="base-panel" aria-label="Base Compound">
@@ -1434,73 +1387,6 @@
       resizeGridCanvas();
       updateMapTransform();
     });
-
-    (() => {
-      const dockDefs = {
-        'shop-events-nav': ['🛍️', 'Shop'],
-        'alliance-toggle': ['🤝', 'Syndicate'],
-        'bounties-nav': ['🎯', 'Bounties']
-      };
-
-      function decorateDock() {
-        document.querySelectorAll('#hud-bottom > .action-btn').forEach((button) => {
-          if (button.classList.contains('dock-decorated')) {
-            if (button.id === 'base-view-toggle' && !button.querySelector('.dock-icon')) {
-              const badges = Array.from(button.querySelectorAll('.nav-badge'));
-              button.innerHTML = '<span class="dock-icon">🏠</span><span class="dock-label">Base</span>';
-              badges.forEach((badge) => button.appendChild(badge));
-            }
-            if (button.id === 'base-view-toggle' && !button.querySelector('.nav-badge') &&
-                window.GameState && Number(window.GameState.state.liveOps?.badges?.base || 0) > 0) {
-              const badge = document.createElement('span');
-              badge.className = 'nav-badge visible';
-              badge.textContent = window.GameState.state.liveOps.badges.base;
-              button.appendChild(badge);
-            }
-            return;
-          }
-          const definition = dockDefs[button.id];
-          if (!definition && !['base-view-toggle', 'btn-center', 'btn-heist'].includes(button.id)) return;
-          const badges = Array.from(button.querySelectorAll('.nav-badge'));
-          if (definition) {
-            button.innerHTML = `<span class="dock-icon">${definition[0]}</span><span class="dock-label">${definition[1]}</span>`;
-            badges.forEach((badge) => button.appendChild(badge));
-          }
-          button.classList.add('dock-decorated');
-        });
-      }
-
-      function decorateLeaderboard() {
-        const button = document.getElementById('leaderboard-nav');
-        if (!button || button.dataset.compact === 'true') return;
-        const badges = Array.from(button.querySelectorAll('.nav-badge'));
-        button.innerHTML = '🏆 LB';
-        badges.forEach((badge) => button.appendChild(badge));
-        button.dataset.compact = 'true';
-      }
-
-      function compactResourcePills() {
-        const cash = document.getElementById('cash-val');
-        if (cash) {
-          const numeric = Number(cash.textContent.replace(/[^0-9.-]/g, ''));
-          if (Number.isFinite(numeric) && numeric >= 1000) cash.textContent = `$${Math.round(numeric / 1000)}K`;
-        }
-        const stamina = document.getElementById('stamina-val');
-        if (stamina) stamina.textContent = stamina.textContent.split('/')[0];
-      }
-
-      decorateDock();
-      decorateLeaderboard();
-      compactResourcePills();
-
-      const hudObserver = new MutationObserver(() => {
-        decorateDock();
-        decorateLeaderboard();
-        compactResourcePills();
-      });
-      hudObserver.observe(document.getElementById('hud-top'), { childList: true, characterData: true, subtree: true });
-      hudObserver.observe(document.getElementById('hud-bottom'), { childList: true, characterData: true, subtree: true });
-    })();
 
     (() => {
       const panelIds = [
